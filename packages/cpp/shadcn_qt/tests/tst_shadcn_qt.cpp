@@ -1,0 +1,190 @@
+#include <QtTest/QtTest>
+
+#include <QApplication>
+#include <QGraphicsOpacityEffect>
+#include <QLabel>
+#include <QProgressBar>
+#include <QRegularExpression>
+
+#include "shadcn_qt/ShadcnAlert.h"
+#include "shadcn_qt/ShadcnBadge.h"
+#include "shadcn_qt/ShadcnLabel.h"
+#include "shadcn_qt/ShadcnProgress.h"
+#include "shadcn_qt/ShadcnSeparator.h"
+#include "shadcn_qt/ShadcnSkeleton.h"
+#include "shadcn_qt/Theme.h"
+
+using namespace shadcn_qt;
+
+namespace {
+
+QString componentOf(const QWidget& widget)
+{
+    return widget.property("shadcn_qt_component").toString();
+}
+
+} // namespace
+
+class WidgetTest : public QObject {
+    Q_OBJECT
+
+private slots:
+    void componentsTagThemselves();
+    void labelKeepsKnownVariant();
+    void labelRejectsUnknownVariant();
+    void badgeExposesVariantVocabulary();
+    void separatorSwitchesOrientation();
+    void separatorRejectsUnknownOrientation();
+    void progressMatchesThePythonShape();
+    void skeletonPulses();
+    void alertKeepsKnownVariant();
+    void themeLoadsTheGeneratedStylesheet();
+};
+
+void WidgetTest::componentsTagThemselves()
+{
+    const ShadcnLabel label(QStringLiteral("Body"));
+    const ShadcnBadge badge;
+    const ShadcnSeparator separator;
+    const ShadcnProgress progress;
+    const ShadcnSkeleton skeleton;
+    const ShadcnAlert alert;
+
+    QCOMPARE(componentOf(label), QStringLiteral("label"));
+    QCOMPARE(componentOf(badge), QStringLiteral("badge"));
+    QCOMPARE(componentOf(separator), QStringLiteral("separator"));
+    QCOMPARE(componentOf(progress), QStringLiteral("progress"));
+    QCOMPARE(componentOf(skeleton), QStringLiteral("skeleton"));
+    QCOMPARE(componentOf(alert), QStringLiteral("alert"));
+
+    QCOMPARE(label.objectName(), QStringLiteral("shadcn-qt-label"));
+    QCOMPARE(badge.objectName(), QStringLiteral("shadcn-qt-badge"));
+    QCOMPARE(separator.objectName(), QStringLiteral("shadcn-qt-separator"));
+    QCOMPARE(progress.objectName(), QStringLiteral("shadcn-qt-progress"));
+    QCOMPARE(skeleton.objectName(), QStringLiteral("shadcn-qt-skeleton"));
+    QCOMPARE(alert.objectName(), QStringLiteral("shadcn-qt-alert"));
+}
+
+void WidgetTest::labelKeepsKnownVariant()
+{
+    ShadcnLabel label(QStringLiteral("Lead"));
+    QCOMPARE(label.variant(), QStringLiteral("default"));
+
+    label.setVariant(QStringLiteral("muted"));
+    QCOMPARE(label.variant(), QStringLiteral("muted"));
+    // The style sheet selects on the dynamic property, so the C++ accessor and
+    // the property must never diverge.
+    QCOMPARE(label.property("variant").toString(), QStringLiteral("muted"));
+
+    for (const QString& variant : ShadcnLabel::supportedVariants()) {
+        label.setVariant(variant);
+        QCOMPARE(label.variant(), variant);
+    }
+}
+
+void WidgetTest::labelRejectsUnknownVariant()
+{
+    ShadcnLabel label(QStringLiteral("Body"));
+    label.setVariant(QStringLiteral("large"));
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("unsupported variant value huge"));
+
+    label.setVariant(QStringLiteral("huge"));
+    QCOMPARE(label.variant(), QStringLiteral("large"));
+    QCOMPARE(label.property("variant").toString(), QStringLiteral("large"));
+}
+
+void WidgetTest::badgeExposesVariantVocabulary()
+{
+    QCOMPARE(ShadcnBadge::supportedVariants(),
+             QStringList({QStringLiteral("default"), QStringLiteral("secondary"),
+                          QStringLiteral("outline"), QStringLiteral("destructive")}));
+
+    ShadcnBadge badge;
+    QCOMPARE(badge.text(), QStringLiteral("Badge"));
+    badge.setVariant(QStringLiteral("outline"));
+    QCOMPARE(badge.property("variant").toString(), QStringLiteral("outline"));
+}
+
+void WidgetTest::separatorSwitchesOrientation()
+{
+    ShadcnSeparator separator;
+    QCOMPARE(separator.orientation(), QStringLiteral("horizontal"));
+    QCOMPARE(separator.height(), 1);
+
+    separator.setOrientation(QStringLiteral("vertical"));
+    QCOMPARE(separator.orientation(), QStringLiteral("vertical"));
+    QCOMPARE(separator.width(), 1);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    QCOMPARE(separator.frameShape(), QFrame::Shape::VLine);
+#else
+    QCOMPARE(separator.frameShape(), QFrame::VLine);
+#endif
+
+    separator.setOrientation(QStringLiteral("horizontal"));
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    QCOMPARE(separator.frameShape(), QFrame::Shape::HLine);
+#else
+    QCOMPARE(separator.frameShape(), QFrame::HLine);
+#endif
+    QCOMPARE(separator.height(), 1);
+}
+
+void WidgetTest::separatorRejectsUnknownOrientation()
+{
+    ShadcnSeparator separator;
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("unsupported orientation value diagonal"));
+
+    separator.setOrientation(QStringLiteral("diagonal"));
+    QCOMPARE(separator.orientation(), QStringLiteral("horizontal"));
+}
+
+void WidgetTest::progressMatchesThePythonShape()
+{
+    ShadcnProgress progress;
+    QVERIFY(!progress.isTextVisible());
+    QCOMPARE(progress.height(), 8);
+    QCOMPARE(progress.minimum(), 0);
+    QCOMPARE(progress.maximum(), 100);
+
+    progress.setValue(40);
+    QCOMPARE(progress.value(), 40);
+}
+
+void WidgetTest::skeletonPulses()
+{
+    ShadcnSkeleton skeleton;
+    QVERIFY(skeleton.graphicsEffect() != nullptr);
+    QVERIFY(qobject_cast<QGraphicsOpacityEffect*>(skeleton.graphicsEffect()) != nullptr);
+    QCOMPARE(skeleton.minimumHeight(), 16);
+    // The pulse starts in the constructor and loops until the widget dies.
+    QVERIFY(skeleton.isPulsing());
+}
+
+void WidgetTest::alertKeepsKnownVariant()
+{
+    ShadcnAlert alert;
+    QCOMPARE(alert.variant(), QStringLiteral("default"));
+
+    alert.setVariant(QStringLiteral("destructive"));
+    QCOMPARE(alert.property("variant").toString(), QStringLiteral("destructive"));
+}
+
+void WidgetTest::themeLoadsTheGeneratedStylesheet()
+{
+    auto* app = qobject_cast<QApplication*>(QCoreApplication::instance());
+    QVERIFY(app != nullptr);
+    app->setStyleSheet(QString());
+
+    shadcn_qt::applyTheme(app, QStringLiteral("light"));
+    const QString light = app->styleSheet();
+    QVERIFY2(!light.isEmpty(), "the compiled resource bundle is missing base_light.qss");
+    QVERIFY(light.contains(QStringLiteral("shadcn_qt_component")));
+
+    shadcn_qt::applyTheme(app, QStringLiteral("dark"));
+    const QString dark = app->styleSheet();
+    QVERIFY(!dark.isEmpty());
+    QVERIFY(dark != light);
+}
+
+QTEST_MAIN(WidgetTest)
+#include "tst_shadcn_qt.moc"

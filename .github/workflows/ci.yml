@@ -129,6 +129,26 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python -m pytest packages/python/tests -q
 
+  cpp:
+    name: cpp widgets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and CMake
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake g++ qt6-base-dev libgl1-mesa-dev
+      - name: Configure
+        run: >
+          cmake -S packages/cpp/shadcn_qt -B build/cpp
+          -DSHADCN_QT_BUILD_TESTS=ON
+          -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build/cpp --parallel 2
+      - name: Test
+        run: ctest --test-dir build/cpp --output-on-failure
+
   package:
     name: package metadata
     runs-on: ubuntu-latest

@@ -14,9 +14,21 @@ add_library(ShadcnQt STATIC
   src/ShadcnPushButton.cpp
   src/ShadcnCard.cpp
   src/ShadcnInput.cpp
+  src/ShadcnLabel.cpp
+  src/ShadcnBadge.cpp
+  src/ShadcnSeparator.cpp
+  src/ShadcnProgress.cpp
+  src/ShadcnSkeleton.cpp
+  src/ShadcnAlert.cpp
   include/shadcn_qt/ShadcnPushButton.h
   include/shadcn_qt/ShadcnCard.h
   include/shadcn_qt/ShadcnInput.h
+  include/shadcn_qt/ShadcnLabel.h
+  include/shadcn_qt/ShadcnBadge.h
+  include/shadcn_qt/ShadcnSeparator.h
+  include/shadcn_qt/ShadcnProgress.h
+  include/shadcn_qt/ShadcnSkeleton.h
+  include/shadcn_qt/ShadcnAlert.h
   shadcn_qt.qrc
 )
 add_library(shadcn_qt::ShadcnQt ALIAS ShadcnQt)
@@ -27,6 +39,13 @@ target_include_directories(ShadcnQt PUBLIC
 )
 
 target_link_libraries(ShadcnQt PUBLIC Qt${QT_VERSION_MAJOR}::Widgets)
+
+option(SHADCN_QT_BUILD_TESTS "Build the QtTest suite for the C++ widgets" OFF)
+if(SHADCN_QT_BUILD_TESTS)
+  enable_testing()
+  find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Test)
+  add_subdirectory(tests)
+endif()
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
