@@ -333,6 +333,8 @@ class Table(QtWidgets.QTableWidget):
 
 
 class DataTable(QtWidgets.QTableView):
+    rowActivated = _qt.qt_signal(int)
+
     def __init__(self, parent: Optional[Any] = None) -> None:
         super().__init__(parent)
         initialize_component(self, "data-table")
@@ -346,6 +348,7 @@ class DataTable(QtWidgets.QTableView):
         self.verticalHeader().setVisible(False)
         self.verticalHeader().setDefaultSectionSize(40)
         self.horizontalHeader().setFixedHeight(40)
+        self.doubleClicked.connect(self._on_double_clicked)
 
     def setRows(self, headers: Sequence[str], rows: Iterable[Sequence[Any]]) -> None:
         self._source_model.clear()
@@ -361,9 +364,60 @@ class DataTable(QtWidgets.QTableView):
         self.setAccessibleDescription(
             f"{row_count} rows, {len(header_labels)} columns"
         )
+        self.viewport().update()
 
     def setFilterText(self, text: str) -> None:
         self._proxy_model.setFilterFixedString(text)
+        self.viewport().update()
+
+    def headers(self) -> list[str]:
+        return [
+            self._source_model.headerData(column, _qt_orientation_horizontal(), 0)
+            or ""
+            for column in range(self._source_model.columnCount())
+        ]
+
+    def rowData(self, row: int) -> dict[str, Any]:
+        """Return one source-model row as a header-keyed mapping."""
+        if row < 0 or row >= self._source_model.rowCount():
+            raise IndexError(f"row {row} is out of range")
+        labels = self.headers()
+        return {
+            labels[column]: self._source_model.item(row, column).text()
+            if self._source_model.item(row, column) is not None
+            else ""
+            for column in range(self._source_model.columnCount())
+        }
+
+    def activateRow(self, row: int) -> None:
+        """Select a source-model row and announce it through ``rowActivated``."""
+        if row < 0 or row >= self._source_model.rowCount():
+            raise IndexError(f"row {row} is out of range")
+        proxy_index = self._proxy_model.mapFromSource(
+            self._source_model.index(row, 0)
+        )
+        if proxy_index.isValid():
+            self.selectRow(proxy_index.row())
+        self.rowActivated.emit(row)
+
+    def _on_double_clicked(self, index: Any) -> None:
+        source = self._proxy_model.mapToSource(index)
+        if source.isValid():
+            self.rowActivated.emit(source.row())
+
+    def paintEvent(self, event: Any) -> None:
+        super().paintEvent(event)
+        if self._proxy_model.rowCount():
+            return
+        painter = QtGui.QPainter(self.viewport())
+        painter.setPen(semantic_color(self, "mutedForeground"))
+        message = "No matching rows" if self._source_model.rowCount() else "No rows"
+        painter.drawText(self.viewport().rect(), int(_align_center()), message)
+
+
+def _qt_orientation_horizontal() -> Any:
+    value = getattr(QtCore.Qt, "Horizontal", None)
+    return value if value is not None else QtCore.Qt.Orientation.Horizontal
 
 
 def _style_state(name: str) -> Any:
@@ -588,6 +642,9 @@ class Chart(QtWidgets.QFrame):
         self.setAccessibleName("Chart")
         self._chart_type = "line"
         self._values = []
+        self._show_grid = True
+        self._hover_index = -1
+        self.setMouseTracking(True)
         self.setMinimumSize(160, 100)
         self.set_chart_type(chart_type)
         self.set_values(values)
@@ -607,15 +664,91 @@ class Chart(QtWidgets.QFrame):
         return ", ".join(f"{value:g}" for value in self._values)
 
     def set_values(self, values: Union[str, Iterable[float]]) -> None:
-        parts = values.split(",") if isinstance(values, str) else values
+        if isinstance(values, str):
+            # Clearing the Designer property yields an empty string, which must
+            # mean "no data" rather than a parse error.
+            parts = [part for part in values.split(",") if part.strip()]
+        else:
+            parts = list(values)
         self._values = [
             float(value.strip() if isinstance(value, str) else value) for value in parts
         ]
+        self._hover_index = -1
         self.update()
         self._sync_accessible_description()
 
     def valuesList(self) -> list[float]:
         return list(self._values)
+
+    def get_show_grid(self) -> bool:
+        return self._show_grid
+
+    def set_show_grid(self, show: bool) -> None:
+        show = bool(show)
+        if show == self._show_grid:
+            return
+        self._show_grid = show
+        self.update()
+
+    def hovered_index(self) -> int:
+        return self._hover_index
+
+    def set_hovered_index(self, index: int) -> None:
+        """Highlight one data point, or -1 to clear the highlight."""
+        if not self._values or index < 0 or index >= len(self._values):
+            index = -1
+        if index == self._hover_index:
+            return
+        self._hover_index = index
+        self.update()
+
+    def index_at(self, x: float) -> int:
+        """Map a horizontal widget coordinate onto a value index."""
+        if not self._values:
+            return -1
+        bounds = self._plot_rect()
+        if not bounds.width():
+            return 0
+        ratio = (x - bounds.left()) / float(bounds.width())
+        ratio = min(1.0, max(0.0, ratio))
+        last = len(self._values) - 1
+        if self._chart_type == "bar":
+            return min(last, int(ratio * len(self._values)))
+        if last <= 0:
+            return 0
+        return int(round(ratio * last))
+
+    def tooltipText(self, index: Optional[int] = None) -> str:
+        """Return the hover readout for ``index``, or for the hovered point."""
+        position = self._hover_index if index is None else index
+        if position < 0 or position >= len(self._values):
+            return ""
+        return f"Value {self._values[position]:g}"
+
+    def _plot_rect(self) -> Any:
+        inset = 12
+        gutter = 34 if self._show_grid else 0
+        return self.rect().adjusted(inset + gutter, inset, -inset, -inset)
+
+    def _axis_ticks(self) -> list[tuple[float, str]]:
+        if not self._values:
+            return []
+        low, high = min(self._values), max(self._values)
+        middle = (low + high) / 2
+        return [(high, f"{high:g}"), (middle, f"{middle:g}"), (low, f"{low:g}")]
+
+    def mouseMoveEvent(self, event: Any) -> None:
+        super().mouseMoveEvent(event)
+        position = getattr(event, "position", None)
+        if position is not None:
+            x = position().x()
+        else:  # Qt5 exposes the point through pos() only
+            x = event.pos().x()
+        self.set_hovered_index(self.index_at(x))
+
+    def leaveEvent(self, event: Any) -> None:
+        super().leaveEvent(event)
+        self.set_hovered_index(-1)
 
     def _sync_accessible_description(self) -> None:
         if not self._values:
@@ -629,17 +762,21 @@ class Chart(QtWidgets.QFrame):
 
     def paintEvent(self, event: Any) -> None:
         super().paintEvent(event)
-        if not self._values:
-            return
         painter = QtGui.QPainter(self)
         antialias = getattr(QtGui.QPainter, "Antialiasing", None)
         if antialias is None:
             antialias = QtGui.QPainter.RenderHint.Antialiasing
         painter.setRenderHint(antialias, True)
-        bounds = self.rect().adjusted(12, 12, -12, -12)
+        if not self._values:
+            painter.setPen(semantic_color(self, "mutedForeground"))
+            painter.drawText(self.rect(), int(_align_center()), "No data")
+            return
+        bounds = self._plot_rect()
         low, high = min(self._values), max(self._values)
         span = high - low or 1.0
         color = self.palette().highlight().color()
+        if self._show_grid:
+            self._paint_grid(painter)
         if self._chart_type == "bar":
             no_pen = getattr(QtCore.Qt, "NoPen", None)
             if no_pen is None:
@@ -669,13 +806,81 @@ class Chart(QtWidgets.QFrame):
             ]
             for start, end in zip(points, points[1:]):
                 painter.drawLine(start, end)
+            if self._hover_index >= 0:
+                painter.setBrush(color)
+                radius = 3.0
+                point = points[self._hover_index]
+                painter.drawEllipse(point, radius, radius)
+        self._paint_tooltip(painter)
+
+    def _paint_grid(self, painter: Any) -> None:
+        bounds = self._plot_rect()
+        grid_color = with_alpha(semantic_color(self, "mutedForeground"), 64)
+        painter.setPen(QtGui.QPen(grid_color, 1))
+        metric = painter.fontMetrics()
+        for step, (value, text) in enumerate(self._axis_ticks()):
+            y = bounds.top() + bounds.height() * step / 2.0
+            painter.drawLine(
+                QtCore.QPointF(bounds.left(), y), QtCore.QPointF(bounds.right(), y)
+            )
+            painter.setPen(semantic_color(self, "mutedForeground"))
+            painter.drawText(
+                QtCore.QRectF(
+                    0.0,
+                    y - metric.height() / 2.0,
+                    bounds.left() - 6.0,
+                    float(metric.height()),
+                ),
+                int(_align_center()),
+                text,
+            )
+            painter.setPen(QtGui.QPen(grid_color, 1))
+
+    def _paint_tooltip(self, painter: Any) -> None:
+        text = self.tooltipText()
+        if not text:
+            return
+        bounds = self._plot_rect()
+        metric = painter.fontMetrics()
+        padding = 6.0
+        width = float(metric.horizontalAdvance(text)) + padding * 2
+        height = float(metric.height()) + padding
+        if self._chart_type == "bar":
+            cell = bounds.width() / max(1, len(self._values))
+            center_x = bounds.left() + cell * (self._hover_index + 0.5)
+        else:
+            step = bounds.width() / max(1, len(self._values) - 1)
+            center_x = bounds.left() + step * self._hover_index
+        low, high = min(self._values), max(self._values)
+        span = high - low or 1.0
+        value = self._values[self._hover_index]
+        center_y = bounds.bottom() - (value - low) / span * bounds.height()
+        left = min(max(0.0, center_x - width / 2), float(self.width()) - width)
+        top = center_y - height - 10.0
+        if top < 0.0:
+            top = min(float(self.height()) - height, center_y + 10.0)
+        box = QtCore.QRectF(left, top, width, height)
+        painter.setPen(_qt_pen_none())
+        painter.setBrush(semantic_color(self, "primary", fallback_role="Highlight"))
+        painter.drawRoundedRect(box, 4.0, 4.0)
+        painter.setPen(
+            semantic_color(self, "primaryForeground", fallback_role="HighlightedText")
+        )
+        painter.drawText(box, int(_align_center()), text)
 
     getChartType = get_chart_type
     setChartType = set_chart_type
     getValues = get_values
     setValues = set_values
+    getShowGrid = get_show_grid
+    setShowGrid = set_show_grid
+    indexAt = index_at
+    hoveredIndex = hovered_index
+    setHoveredIndex = set_hovered_index
+    plotRect = _plot_rect
     chartType = _qt.qt_property(str, fget=get_chart_type, fset=set_chart_type)
     values = _qt.qt_property(str, fget=get_values, fset=set_values)
+    showGrid = _qt.qt_property(bool, fget=get_show_grid, fset=set_show_grid)
 
 
 class Typography(QtWidgets.QLabel):

@@ -1,0 +1,136 @@
+"""Chart painting aids and DataTable row handling."""
+
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import pytest
+
+
+@pytest.fixture(scope="module")
+def runtime():
+    try:
+        from shadcn_qt._qt import QtCore, QtGui, QtWidgets
+    except ImportError as exc:
+        pytest.skip(str(exc))
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    return app, QtCore, QtGui, QtWidgets
+
+
+@pytest.fixture
+def settle(runtime):
+    app = runtime[0]
+
+    def flush(widget, width=420, height=240):
+        widget.resize(width, height)
+        widget.show()
+        app.processEvents()
+        return widget
+
+    return flush
+
+
+def test_chart_maps_coordinates_to_values(runtime, settle):
+    from shadcn_qt.widgets import Chart
+
+    _, _, _, _ = runtime
+    chart = settle(Chart(values="1, 4, 2, 5"))
+    bounds = chart._plot_rect()
+
+    assert chart.index_at(bounds.left()) == 0
+    assert chart.index_at(bounds.right()) == 3
+    assert chart.index_at(bounds.center().x()) in (1, 2)
+    assert chart.index_at(-50) == 0
+    assert chart.index_at(bounds.right() + 500) == 3
+
+
+def test_chart_hover_readout(runtime, settle):
+    from shadcn_qt.widgets import Chart
+
+    chart = settle(Chart(values="1, 4, 2, 5"))
+
+    assert chart.tooltipText() == ""
+    chart.set_hovered_index(2)
+    assert chart.hovered_index() == 2
+    assert chart.tooltipText() == "Value 2"
+    assert chart.tooltipText(3) == "Value 5"
+    assert chart.tooltipText(9) == ""
+
+    chart.set_hovered_index(9)
+    assert chart.hovered_index() == -1
+
+
+def test_chart_grid_can_be_disabled(runtime, settle):
+    from shadcn_qt.widgets import Chart
+
+    chart = settle(Chart(values="2, 8, 3"))
+
+    assert chart.showGrid is True
+    wide_gutter = chart._plot_rect().left()
+    chart.showGrid = False
+    assert chart.get_show_grid() is False
+    assert chart._plot_rect().left() < wide_gutter
+
+
+def test_chart_renders_bars_lines_and_the_empty_state(runtime, settle):
+    from shadcn_qt.widgets import Chart
+
+    for chart_type in ("line", "bar"):
+        chart = settle(Chart(chart_type=chart_type, values="3, 1, 4"))
+        chart.set_hovered_index(1)
+        assert not chart.grab().isNull()
+
+    empty = settle(Chart(values=""))
+    assert empty.accessibleDescription() == "Empty chart"
+    assert empty.index_at(10) == -1
+    assert empty.tooltipText() == ""
+    assert not empty.grab().isNull()
+
+
+def test_data_table_exposes_rows(runtime):
+    from shadcn_qt.widgets import DataTable
+
+    table = DataTable()
+    table.setRows(["Name", "Role"], [["Sam", "Designer"], ["Lin", "Developer"]])
+
+    assert table.headers() == ["Name", "Role"]
+    assert table.rowData(0) == {"Name": "Sam", "Role": "Designer"}
+    assert table.rowData(1) == {"Name": "Lin", "Role": "Developer"}
+    assert table.accessibleDescription() == "2 rows, 2 columns"
+
+    with pytest.raises(IndexError):
+        table.rowData(5)
+
+
+def test_data_table_announces_the_activated_row(runtime):
+    from shadcn_qt.widgets import DataTable
+
+    table = DataTable()
+    table.setRows(["Name"], [["Sam"], ["Lin"], ["Ada"]])
+    seen = []
+    table.rowActivated.connect(seen.append)
+
+    table.activateRow(1)
+
+    assert seen == [1]
+    assert table.selectionModel().selectedRows()[0].row() == 1
+
+
+def test_data_table_empty_and_filtered_states_render(runtime, settle):
+    from shadcn_qt.widgets import DataTable
+
+    app = runtime[0]
+    table = settle(DataTable())
+    table.setRows(["Name"], [])
+    assert not table.grab().isNull()
+
+    table.setRows(["Name"], [["Sam"], ["Lin"]])
+    table.setFilterText("Lin")
+    app.processEvents()
+    assert table._proxy_model.rowCount() == 1
+    assert not table.grab().isNull()
+
+    table.setFilterText("nobody")
+    app.processEvents()
+    assert table._proxy_model.rowCount() == 0
+    assert not table.grab().isNull()
