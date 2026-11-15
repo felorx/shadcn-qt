@@ -336,6 +336,7 @@ class DataTable(QtWidgets.QTableView):
     def __init__(self, parent: Optional[Any] = None) -> None:
         super().__init__(parent)
         initialize_component(self, "data-table")
+        self.setAccessibleName("Data table")
         self._source_model = QtGui.QStandardItemModel(self)
         self._proxy_model = QtCore.QSortFilterProxyModel(self)
         self._proxy_model.setSourceModel(self._source_model)
@@ -348,12 +349,18 @@ class DataTable(QtWidgets.QTableView):
 
     def setRows(self, headers: Sequence[str], rows: Iterable[Sequence[Any]]) -> None:
         self._source_model.clear()
-        self._source_model.setHorizontalHeaderLabels(list(headers))
+        header_labels = list(headers)
+        self._source_model.setHorizontalHeaderLabels(header_labels)
+        row_count = 0
         for row in rows:
             self._source_model.appendRow(
                 [QtGui.QStandardItem(str(value)) for value in row]
             )
+            row_count += 1
         self.resizeColumnsToContents()
+        self.setAccessibleDescription(
+            f"{row_count} rows, {len(header_labels)} columns"
+        )
 
     def setFilterText(self, text: str) -> None:
         self._proxy_model.setFilterFixedString(text)
@@ -578,6 +585,7 @@ class Chart(QtWidgets.QFrame):
     ) -> None:
         super().__init__(parent)
         initialize_component(self, "chart")
+        self.setAccessibleName("Chart")
         self._chart_type = "line"
         self._values = []
         self.setMinimumSize(160, 100)
@@ -593,6 +601,7 @@ class Chart(QtWidgets.QFrame):
         self._chart_type = chart_type
         self.update()
         refresh_style(self)
+        self._sync_accessible_description()
 
     def get_values(self) -> str:
         return ", ".join(f"{value:g}" for value in self._values)
@@ -603,9 +612,20 @@ class Chart(QtWidgets.QFrame):
             float(value.strip() if isinstance(value, str) else value) for value in parts
         ]
         self.update()
+        self._sync_accessible_description()
 
     def valuesList(self) -> list[float]:
         return list(self._values)
+
+    def _sync_accessible_description(self) -> None:
+        if not self._values:
+            self.setAccessibleDescription("Empty chart")
+            return
+        low, high = min(self._values), max(self._values)
+        self.setAccessibleDescription(
+            f"{self._chart_type.title()} chart, {len(self._values)} values "
+            f"from {low:g} to {high:g}"
+        )
 
     def paintEvent(self, event: Any) -> None:
         super().paintEvent(event)

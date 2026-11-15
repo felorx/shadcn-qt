@@ -21,6 +21,18 @@ def _orientation(name: str) -> Any:
     return legacy if legacy is not None else getattr(QtCore.Qt.Orientation, name)
 
 
+def _event_type(name: str) -> Any:
+    return _qt.qt_enum(QtCore.QEvent, name, "Type")
+
+
+def _key(name: str) -> Any:
+    return _qt.qt_enum(QtCore.Qt, name, "Key")
+
+
+def _focus_policy(name: str) -> Any:
+    return _qt.qt_enum(QtCore.Qt, name, "FocusPolicy")
+
+
 def _horizontal_expanding(widget: Any) -> None:
     expanding = getattr(QtWidgets.QSizePolicy, "Expanding", None)
     if expanding is None:
@@ -224,6 +236,7 @@ class Accordion(QtWidgets.QFrame):
     def __init__(self, parent: Optional[Any] = None, *, exclusive: bool = True) -> None:
         super().__init__(parent)
         initialize_component(self, "accordion")
+        self.setAccessibleName("Accordion")
         self._exclusive = bool(exclusive)
         self._items = []
         self._layout = QtWidgets.QVBoxLayout(self)
@@ -237,9 +250,43 @@ class Accordion(QtWidgets.QFrame):
         item.expandedChanged.connect(
             lambda expanded, current=item: self._item_toggled(current, expanded)
         )
+        item.trigger.installEventFilter(self)
         self._items.append(item)
         self._layout.insertWidget(self._layout.count() - 1, item)
+        sections = len(self._items)
+        self.setAccessibleDescription(
+            "1 section" if sections == 1 else f"{sections} sections"
+        )
         return item
+
+    def triggers(self) -> list:
+        return [item.trigger for item in self._items]
+
+    def eventFilter(self, watched: Any, event: Any) -> bool:
+        if event.type() == _event_type("KeyPress"):
+            triggers = self.triggers()
+            if watched in triggers:
+                index = triggers.index(watched)
+                key = event.key()
+                if key == _key("Key_Down"):
+                    self._focus_trigger(index + 1)
+                    return True
+                if key == _key("Key_Up"):
+                    self._focus_trigger(index - 1)
+                    return True
+                if key == _key("Key_Home"):
+                    self._focus_trigger(0)
+                    return True
+                if key == _key("Key_End"):
+                    self._focus_trigger(len(triggers) - 1)
+                    return True
+        return super().eventFilter(watched, event)
+
+    def _focus_trigger(self, index: int) -> None:
+        triggers = self.triggers()
+        if not triggers:
+            return
+        triggers[max(0, min(index, len(triggers) - 1))].setFocus()
 
     def count(self) -> int:
         return len(self._items)
@@ -288,6 +335,8 @@ class Carousel(QtWidgets.QFrame):
     def __init__(self, parent: Optional[Any] = None, *, wrap: bool = True) -> None:
         super().__init__(parent)
         initialize_component(self, "carousel")
+        self.setAccessibleName("Carousel")
+        self.setFocusPolicy(_focus_policy("StrongFocus"))
         self._wrap = bool(wrap)
         layout = QtWidgets.QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -311,9 +360,12 @@ class Carousel(QtWidgets.QFrame):
         self.previousButton.clicked.connect(self.previous)
         self.nextButton.clicked.connect(self.next)
         self.stack.currentChanged.connect(self.currentChanged)
+        self.stack.currentChanged.connect(self._sync_accessible_state)
 
     def addWidget(self, widget: Any) -> int:
-        return self.stack.addWidget(widget)
+        index = self.stack.addWidget(widget)
+        self._sync_accessible_state()
+        return index
 
     def count(self) -> int:
         return self.stack.count()
@@ -324,6 +376,35 @@ class Carousel(QtWidgets.QFrame):
     def setCurrentIndex(self, index: int) -> None:
         if self.count():
             self.stack.setCurrentIndex(max(0, min(index, self.count() - 1)))
+            self._sync_accessible_state()
+
+    def keyPressEvent(self, event: Any) -> None:
+        key = event.key()
+        if key == _key("Key_Left"):
+            self.previous()
+            event.accept()
+            return
+        if key == _key("Key_Right"):
+            self.next()
+            event.accept()
+            return
+        if key == _key("Key_Home"):
+            self.setCurrentIndex(0)
+            event.accept()
+            return
+        if key == _key("Key_End"):
+            self.setCurrentIndex(self.count() - 1)
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def _sync_accessible_state(self, index: int = -1) -> None:
+        count = self.count()
+        if not count:
+            self.setAccessibleDescription("No slides")
+            return
+        current = index if index >= 0 else self.currentIndex()
+        self.setAccessibleDescription(f"Slide {current + 1} of {count}")
 
     def next(self) -> None:
         if not self.count():

@@ -14,6 +14,14 @@ from shadcn_qt.widgets._style import install_shadow
 QtCore, _, QtWidgets = _qt.qt_modules()
 
 
+def _event_type(name: str) -> Any:
+    return _qt.qt_enum(QtCore.QEvent, name, "Type")
+
+
+def _key(name: str) -> Any:
+    return _qt.qt_enum(QtCore.Qt, name, "Key")
+
+
 class Breadcrumb(QtWidgets.QFrame):
     activated = _qt.qt_signal(str)
 
@@ -149,19 +157,58 @@ class Command(QtWidgets.QFrame):
     def __init__(self, parent: Optional[Any] = None) -> None:
         super().__init__(parent)
         initialize_component(self, "command")
+        self.setAccessibleName("Command menu")
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(6)
         self.search = Input(self)
         self.search.setPlaceholderText("Type a command or search…")
+        self.search.setAccessibleName("Command search")
         self.list = QtWidgets.QListWidget(self)
+        self.list.setAccessibleName("Command results")
         layout.addWidget(self.search)
         layout.addWidget(self.list, 1)
+        self.search.installEventFilter(self)
         self.search.textChanged.connect(self._filter)
-        self.list.itemActivated.connect(
-            lambda item: self.selected.emit(item.data(32) or item.text())
-        )
+        self.list.itemActivated.connect(self._activate)
         install_shadow(self, "md")
+
+    def eventFilter(self, watched: Any, event: Any) -> bool:
+        if watched is self.search and event.type() == _event_type("KeyPress"):
+            key = event.key()
+            target = {
+                _key("Key_Down"): self.firstVisibleItem,
+                _key("Key_Up"): self.lastVisibleItem,
+            }.get(key)
+            if target is not None:
+                item = target()
+                if item is not None:
+                    self.list.setCurrentItem(item)
+                    self.list.setFocus()
+                    return True
+            if key in (_key("Key_Return"), _key("Key_Enter")):
+                item = self.firstVisibleItem()
+                if item is not None:
+                    self._activate(item)
+                    return True
+        return super().eventFilter(watched, event)
+
+    def firstVisibleItem(self) -> Optional[Any]:
+        for index in range(self.list.count()):
+            item = self.list.item(index)
+            if not item.isHidden():
+                return item
+        return None
+
+    def lastVisibleItem(self) -> Optional[Any]:
+        for index in range(self.list.count() - 1, -1, -1):
+            item = self.list.item(index)
+            if not item.isHidden():
+                return item
+        return None
+
+    def _activate(self, item: Any) -> None:
+        self.selected.emit(item.data(32) or item.text())
 
     def setItems(self, items: Iterable[Union[str, tuple]]) -> None:
         self.list.clear()

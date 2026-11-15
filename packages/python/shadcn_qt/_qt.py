@@ -159,6 +159,26 @@ def qt_signal(*args: Any, **kwargs: Any) -> Any:
     return factory(*args, **kwargs)
 
 
+def qt_enum(owner: Any, name: str, group: str = "") -> Any:
+    """Resolve a Qt enumerator on both scoped (Qt 6) and unscoped (Qt 5) bindings.
+
+    Qt 5 exposes ``Qt.Key_Left`` while Qt 6 nests it as ``Qt.Key.Key_Left``, and
+    some bindings keep both spellings, so try the flat name first and fall back
+    to the enum group.
+    """
+
+    member = getattr(owner, name, None)
+    if member is not None:
+        return member
+    if group:
+        container = getattr(owner, group, None)
+        if container is not None:
+            member = getattr(container, name, None)
+            if member is not None:
+                return member
+    raise AttributeError(f"{owner!r} has no enumerator {name!r}")
+
+
 def import_qt_module(module: str) -> Any:
     """Import an optional module (for example ``QtUiTools``) from the binding."""
 
@@ -190,6 +210,7 @@ __all__ = [
     "configure_high_dpi",
     "detect_binding",
     "import_qt_module",
+    "qt_enum",
     "qt_modules",
     "qt_property",
     "qt_signal",

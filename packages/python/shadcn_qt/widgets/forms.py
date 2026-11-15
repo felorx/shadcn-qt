@@ -59,6 +59,18 @@ def _align_center() -> Any:
     return value if value is not None else QtCore.Qt.AlignmentFlag.AlignCenter
 
 
+def _event_type(name: str) -> Any:
+    return _qt.qt_enum(QtCore.QEvent, name, "Type")
+
+
+def _key(name: str) -> Any:
+    return _qt.qt_enum(QtCore.Qt, name, "Key")
+
+
+def _modifier(name: str) -> Any:
+    return _qt.qt_enum(QtCore.Qt, name, "KeyboardModifier")
+
+
 class Toggle(QtWidgets.QToolButton):
     VARIANTS = ("default", "outline")
     SIZES = ("default", "sm", "lg")
@@ -252,6 +264,47 @@ class InputGroup(QtWidgets.QFrame):
     suffix = _qt.qt_property(str, fget=get_suffix, fset=set_suffix)
 
 
+class _OtpSlot(Input):
+    """One code box with the keyboard behaviour a one-time code needs."""
+
+    def __init__(self, owner: "InputOTP", index: int) -> None:
+        super().__init__(owner)
+        self._owner = owner
+        self._index = index
+
+    def keyPressEvent(self, event: Any) -> None:
+        key = event.key()
+        if key == _key("Key_Backspace") and not self.text():
+            self._owner.focus_previous_slot(self._index)
+            event.accept()
+            return
+        if key == _key("Key_Left"):
+            self._owner.focus_slot(self._index - 1)
+            event.accept()
+            return
+        if key == _key("Key_Right"):
+            self._owner.focus_slot(self._index + 1)
+            event.accept()
+            return
+        if key == _key("Key_Home"):
+            self._owner.focus_slot(0)
+            event.accept()
+            return
+        if key == _key("Key_End"):
+            self._owner.focus_slot(self._owner.code_length() - 1)
+            event.accept()
+            return
+        paste = event.modifiers() & (
+            _modifier("ControlModifier") | _modifier("MetaModifier")
+        )
+        if key == _key("Key_V") and paste:
+            clipboard = QtWidgets.QApplication.clipboard().text()
+            self._owner.insert_text(self._index, clipboard)
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+
 class InputOTP(QtWidgets.QFrame):
     textChanged = _qt.qt_signal(str)
     complete = _qt.qt_signal(str)
@@ -259,6 +312,7 @@ class InputOTP(QtWidgets.QFrame):
     def __init__(self, parent: Optional[Any] = None, *, length: int = 6) -> None:
         super().__init__(parent)
         initialize_component(self, "input-otp")
+        self.setAccessibleName("One-time code")
         self._length = 0
         self._edits = []
         self._updating = False
@@ -281,11 +335,12 @@ class InputOTP(QtWidgets.QFrame):
             edit.deleteLater()
         self._length = length
         for index in range(length):
-            edit = Input(self)
+            edit = _OtpSlot(self, index)
             edit.setMaxLength(1)
             clear_graphics_effect(edit)
             edit.setAlignment(_align_center())
             edit.setFixedSize(36, 36)
+            edit.setAccessibleName(f"Digit {index + 1} of {length}")
             edit.setProperty(
                 "otpPosition",
                 "only"
@@ -319,6 +374,48 @@ class InputOTP(QtWidgets.QFrame):
         self.setText("")
         if self._edits:
             self._edits[0].setFocus()
+
+    def slot(self, index: int) -> Optional[Any]:
+        """Return the box at ``index`` or ``None`` when out of range."""
+
+        if 0 <= index < len(self._edits):
+            return self._edits[index]
+        return None
+
+    def focus_slot(self, index: int) -> None:
+        edit = self.slot(index)
+        if edit is not None:
+            edit.setFocus()
+            edit.selectAll()
+
+    def focus_previous_slot(self, index: int) -> None:
+        """Backspace in an empty box clears the box before it and focuses it."""
+
+        edit = self.slot(index - 1)
+        if edit is None:
+            return
+        edit.setText("")
+        edit.setFocus()
+        edit.selectAll()
+
+    def insert_text(self, index: int, text: str) -> None:
+        """Distribute pasted characters over the boxes starting at ``index``."""
+
+        capacity = max(0, self._length - index)
+        characters = [character for character in text if character.strip()][:capacity]
+        if not capacity or not characters:
+            return
+        self._updating = True
+        try:
+            for offset, character in enumerate(characters):
+                self._edits[index + offset].setText(character)
+        finally:
+            self._updating = False
+        value = self.text()
+        self.textChanged.emit(value)
+        if len(value) == self._length:
+            self.complete.emit(value)
+        self.focus_slot(min(index + len(characters), self._length - 1))
 
     def _slot_changed(self, index: int, text: str) -> None:
         if self._updating:
