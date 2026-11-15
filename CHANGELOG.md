@@ -44,6 +44,15 @@ All notable changes to shadcn-qt Core are documented here. The project follows
 - Initialising the Qt resource bundle is now explicit
   (`shadcnQtEnsureResources()`), so an application that links the static library
   without touching a widget still finds `:/shadcn_qt/base_light.qss`.
+- `Chart` paints optional reference lines with axis tick labels, highlights the
+  hovered point with a value bubble, draws `No data` for an empty series, and
+  exposes `indexAt()`, `hoveredIndex`, and `tooltipText()` for tests and
+  programmatic highlighting; `showGrid` is a Designer property.
+- `DataTable` gained `rowActivated(row)`, `activateRow()`, `headers()`, and
+  `rowData()`, and paints an empty state that distinguishes `No rows` from
+  `No matching rows`.
+- Added `packages/python/tests/test_data_display.py` and the
+  `Chart and DataTable` guide page.
 
 ### Changed
 

@@ -32,6 +32,7 @@ export default defineConfig({
           { text: "Catalog", link: "/components/catalog" },
           { text: "Reference", link: "/components/reference" },
           { text: "Button", link: "/components/button" },
+          { text: "Chart and DataTable", link: "/components/data-display" },
           { text: "TabPane", link: "/components/tab-pane" },
         ],
       },

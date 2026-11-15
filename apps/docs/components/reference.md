@@ -26,7 +26,7 @@ appears with the same spelling.
 | `Calendar` | `display` | `calendar` | — | — |
 | `Card` | `card` | `card` | `elevated` | — |
 | `Carousel` | `composites` | `carousel` | `wrap` | — |
-| `Chart` | `display` | `chart` | `chartType`, `values` | — |
+| `Chart` | `display` | `chart` | `chartType`, `values`, `showGrid` | — |
 | `Checkbox` | `controls` | `checkbox` | — | — |
 | `Collapsible` | `composites` | `collapsible` | `title`, `expanded` | — |
 | `Combobox` | `forms` | `combobox` | — | — |

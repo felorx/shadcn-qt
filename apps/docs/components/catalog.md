@@ -20,7 +20,8 @@ component id it registers, the Qt Designer properties it exposes, and the
 variant vocabulary it accepts.
 [Keyboard and accessibility](../guide/keyboard-and-accessibility.md) documents
 which keys each composite handles and the assistive-technology metadata it
-publishes.
+publishes, and [Chart and DataTable](./data-display.md) covers the painted chart
+aids and the table's row API.
 
 All components inherit the classic `new-york` geometry and state contract with
 the Zinc light/dark palette. Checkbox, radio, switch, avatar, spinner, and

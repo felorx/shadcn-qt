@@ -9,6 +9,7 @@ Last verified: 2026-11-16.
 | Python binding selection | Complete foundation | Lazy single-binding loader for PySide6, PyQt6, PySide2, and PyQt5; strict environment override that accepts any letter case |
 | Python component catalog | 66 available | Qt-native mappings cover every named entry in the current shadcn/ui component index, plus Qt-specific conveniences such as `RadioButton`, `TextArea`, and the Chrome-style `TabPane` |
 | Composite behavior | Available | Accordion, Collapsible, Carousel, dialogs/sheets/drawers, popovers, menus, command filtering, pagination, OTP, data tables, toast stacking, and message scrolling |
+| Chart and table depth | Available | `Chart` paints axis ticks, grid lines, a hover readout, and an empty state; `DataTable` exposes `rowActivated`, `rowData`, and `headers` and paints empty/filtered states |
 | Designer Property Editor | Available | Custom Qt properties include variants, sizes, validation, expansion, side, direction, chart type/data, typography level, and inherited Qt properties |
 | Designer Widget Box | Available | Registration catalog, container metadata, DOM XML, and `shadcn-qt-designer` launcher |
 | `.ui` runtime loading | Available | Unified `load_ui()` path for PyQt `uic` and PySide `QUiLoader` |
@@ -73,7 +74,7 @@ This is visual-contract and intent alignment, not a claim that different platfor
 - Add native Designer plugins for C++ consumers; the current drag/drop integration is Python-hosted and the recommended host is `pyside6-designer`.
 - Generate Windows screenshot baselines on a real desktop session (the tests currently skip there) and add PySide2 coverage under an older supported Python.
 - Deepen focus-ring and screen-reader conformance: the new keyboard model and accessibility metadata are covered by event-level tests, but focus-ring rendering and assistive-technology output are only validated structurally, not on a real screen reader.
-- Extend the basic `Chart` and `DataTable` mappings with optional high-volume/virtualized adapters without making the core package depend on QtCharts or third-party plotting libraries.
+- Extend `Chart` and `DataTable` with multi-series rendering and optional high-volume/virtualized adapters without making the core package depend on QtCharts or third-party plotting libraries.
 - Reconsider PyQt5 in CI once an offscreen-safe binding/platform combination is identified, and keep the manual desktop check documented meanwhile.
 - Configure PyPI Trusted Publishing for future releases and publish signed CMake release artifacts.
 
