@@ -15,6 +15,13 @@ index while translating browser-only primitives into native Qt behavior.
 
 These are Qt-native subclasses: existing signals, slots, models, accessibility metadata, layouts, and test tools continue to work.
 
+The [component reference](./reference.md) lists every widget with the
+component id it registers, the Qt Designer properties it exposes, and the
+variant vocabulary it accepts.
+[Keyboard and accessibility](../guide/keyboard-and-accessibility.md) documents
+which keys each composite handles and the assistive-technology metadata it
+publishes.
+
 All components inherit the classic `new-york` geometry and state contract with
 the Zinc light/dark palette. Checkbox, radio, switch, avatar, spinner, and
 other glyph-sensitive controls use Qt painting where QSS cannot express the

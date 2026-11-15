@@ -19,6 +19,22 @@ All notable changes to shadcn-qt Core are documented here. The project follows
   (`tests/baselines/native_gallery/<platform>/`), with the existing flat files
   kept as the macOS and Linux fallback; `tools/update_native_gallery_baselines.py`
   gained a `--platform` option.
+- Added the browser keyboard model to the composite widgets: `Accordion` moves
+  focus between triggers with the arrow keys, `Home`, and `End`; `Carousel`
+  changes slides from the keyboard and accepts focus; `InputOTP` supports
+  `Backspace` in an empty slot, arrow-key slot traversal, and clipboard
+  distribution; `Command` moves from the search field into its results with the
+  arrow keys and activates them with `Return`.
+- Added accessibility metadata with live descriptions: `Accordion` reports its
+  section count, `Carousel` reports `Slide N of M`, `InputOTP` names each digit
+  slot, and `Chart`/`DataTable` describe their current content.
+- Added `packages/python/tests/test_keyboard_and_accessibility.py` with
+  event-level coverage for the keyboard model and the accessibility metadata.
+- Added `tools/generate_component_reference.py` and the generated
+  `apps/docs/components/reference.md`, which documents all 66 widgets with their
+  component ids, Designer properties, and variants; the artifacts CI job fails
+  when the page drifts from the sources.
+- Added the `Keyboard and accessibility` guide page.
 
 ### Changed
 
@@ -38,6 +54,10 @@ All notable changes to shadcn-qt Core are documented here. The project follows
 - Guarded the high-DPI subprocess test against a missing Qt binding, which was
   the single failure that turned every CI run red after the binding-free check
   job ran the suite.
+- Disposed the Gallery windows created by each test. The suite built a new
+  `GalleryWindow` per test without destroying it, so every later
+  `setStyleSheet` call repolished thousands of accumulated widgets and Qt 6
+  intermittently crashed with an access violation.
 
 ## 0.2.6 - 2026-08-26
 

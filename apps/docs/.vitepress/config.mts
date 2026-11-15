@@ -18,6 +18,7 @@ export default defineConfig({
           { text: "Existing Projects", link: "/guide/migration" },
           { text: "Native QtWidgets", link: "/guide/native-widgets" },
           { text: "Theming", link: "/guide/theming" },
+          { text: "Keyboard and a11y", link: "/guide/keyboard-and-accessibility" },
           { text: "Visual Baseline", link: "/guide/visual-baseline" },
           { text: "Qt Designer", link: "/guide/designer" },
           { text: "Core and Pro", link: "/guide/pro" },
@@ -29,6 +30,7 @@ export default defineConfig({
         text: "Components",
         items: [
           { text: "Catalog", link: "/components/catalog" },
+          { text: "Reference", link: "/components/reference" },
           { text: "Button", link: "/components/button" },
           { text: "TabPane", link: "/components/tab-pane" },
         ],

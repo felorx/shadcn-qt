@@ -15,13 +15,14 @@ Last verified: 2026-11-16.
 | Global themes | Available | Light/dark, one-value proportional radius scaling, semantic token overrides, font overrides, custom QSS, reusable Theme objects, JSON loader |
 | Existing-project compatibility | Available | QtWidgets-wide automatic styling with component/native-kind mappings, QSS plus reversible painting/delegate/glyph/elevation enhancements, dynamic coverage, scoped adoption, semantic overrides, per-widget opt-out, and cleanup |
 | Token generation | Available | One renderer generates packaged Python and embedded C++ QSS; CI fails when the committed output differs from a fresh run |
-| Python automated tests | Passing | Imports, themes, all 66 constructors, QtWidgets family coverage and reversible enhancements, composites, Gallery, Designer metadata, and real `.ui` reconstruction are covered |
+| Python automated tests | Passing | Imports, themes, all 66 constructors, QtWidgets family coverage and reversible enhancements, composites, Gallery, Designer metadata, real `.ui` reconstruction, and keyboard/accessibility behavior are covered |
+| Keyboard and accessibility | Available | Accordion, Carousel, InputOTP, and Command implement their browser keyboard model; composite widgets publish accessible names and live descriptions so screen readers report slide, row, and section state |
 | Python type information | Shipped | The wheel carries the PEP 561 `py.typed` marker and CI fails when it is missing |
 | Designer host smoke test | Passing on macOS | `pyside6-designer` opened a custom-widget `.ui` offscreen with no registration/import errors |
 | Python package | Published | Core 0.2.6 is on PyPI; wheel and sdist pass metadata/content checks, exclude private Pro implementation, and are verified through isolated PySide6 and PyQt installation tests |
 | Component gallery | Available | Searchable light/dark application provides interactive previews for all 66 public Core components plus four pages made only from stock QtWidgets |
 | C++ foundation | Available | Button, Input, Card, CMake install package, generated QSS resources; compiled with Qt 6.9 |
-| Documentation | Passing | VitePress production build succeeds |
+| Documentation | Passing | VitePress production build succeeds; a generated component reference covers all 66 widgets with their component ids, Designer properties, and variants, and CI fails when it drifts |
 | Visual profile | Verified | Classic `new-york` geometry and interaction states with the Zinc light/dark palette, plus Chrome-style document tabs; all 66 Gallery previews render and the core metrics are covered by automated contract tests |
 | Native screenshot regression | Available, platform-scoped | Four stock-QtWidgets Gallery pages have committed light/dark baselines (8 images) with tolerant perceptual regression tests and a reproducible update script; baselines live in a per-platform directory and a platform without baselines skips instead of failing |
 
@@ -32,7 +33,7 @@ Last verified: 2026-11-16.
 | Job | Platform | Coverage |
 |---|---|---|
 | `lint` | ubuntu | `ruff check` over the package, the tools, and the example gallery |
-| `artifacts` | ubuntu | Regenerates tokens and fails on any diff, so generated code cannot drift |
+| `artifacts` | ubuntu | Regenerates tokens and the component reference, then fails on any diff, so generated output cannot drift |
 | `checks` | ubuntu, Python 3.9/3.11/3.13 | License, version, branding, and Core/Pro boundary checks plus the full suite **without** a Qt binding to prove the degraded import path |
 | `qt` | ubuntu | Full suite on PySide6 and PyQt6 with `QT_QPA_PLATFORM=offscreen` |
 | `windows` | windows-latest | Full suite on PySide6 with `QT_QPA_PLATFORM=offscreen` |
@@ -48,10 +49,10 @@ Measured on Windows 11 with PySide6 6.8.3, PyQt6 6.8.1, and PyQt5 5.15.11, `QT_Q
 
 | Binding | Result |
 |---|---|
-| PySide6 | 76 passed, 8 skipped |
-| PyQt6 | 76 passed, 8 skipped |
+| PySide6 | 89 passed, 8 skipped |
+| PyQt6 | 89 passed, 8 skipped |
 | PyQt5 | manual desktop runs only; offscreen crashes inside Qt (see above) |
-| no binding | 16 passed, 68 skipped |
+| no binding | 16 passed, 81 skipped |
 
 The eight skips are the Windows screenshot baselines, which have not been generated yet. Linux and macOS baselines remain macOS-rendered and are validated by the `qt` job.
 
@@ -66,7 +67,7 @@ This is visual-contract and intent alignment, not a claim that different platfor
 - Bring the C++ widget catalog to parity with the Python catalog; the three current widgets are the smallest part of the project.
 - Add native Designer plugins for C++ consumers; the current drag/drop integration is Python-hosted and the recommended host is `pyside6-designer`.
 - Generate Windows screenshot baselines on a real desktop session (the tests currently skip there) and add PySide2 coverage under an older supported Python.
-- Add deeper keyboard/focus conformance tests and accessibility checks: no component currently overrides key handling or sets `setAccessibleName`, so keyboard-only operation, focus rings, and screen-reader labels are unverified for Accordion, Carousel, Command, InputOTP, and DataTable.
+- Deepen focus-ring and screen-reader conformance: the new keyboard model and accessibility metadata are covered by event-level tests, but focus-ring rendering and assistive-technology output are only validated structurally, not on a real screen reader.
 - Extend the basic `Chart` and `DataTable` mappings with optional high-volume/virtualized adapters without making the core package depend on QtCharts or third-party plotting libraries.
 - Reconsider PyQt5 in CI once an offscreen-safe binding/platform combination is identified, and keep the manual desktop check documented meanwhile.
 - Configure PyPI Trusted Publishing for future releases and publish signed CMake release artifacts.

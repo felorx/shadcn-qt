@@ -32,13 +32,15 @@ jobs:
         with:
           python-version: "3.11"
       - name: Regenerate artifacts
-        run: python tools/token-codegen/generate.py
+        run: |
+          python tools/token-codegen/generate.py
+          python tools/generate_component_reference.py
       - name: Fail when regeneration changes tracked files
         run: |
           if [ -n "$(git status --porcelain)" ]; then
             git status --porcelain
             git --no-pager diff
-            echo "::error::generated artifacts are stale; run python tools/token-codegen/generate.py"
+            echo "::error::generated artifacts are stale; run python tools/token-codegen/generate.py and python tools/generate_component_reference.py"
             exit 1
           fi
 
