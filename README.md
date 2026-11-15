@@ -20,7 +20,7 @@ The project is published by [Felorx](https://felorx.com).
 - **Themes:** built-in light/dark themes, process-wide configuration, per-application overrides, JSON themes, custom QSS, radius, and font overrides.
 - **Visual baseline:** classic shadcn/ui `new-york` geometry and states with the Zinc light/dark palette, including custom-painted selection controls and Qt-native overlay transitions.
 - **Legacy adoption:** the complete native QtWidgets family receives component-specific or neutral fallback styling without changing existing classes.
-- **C++:** Button, Input, Card, generated light/dark QSS, and CMake package support.
+- **C++:** Button, Input, Card, Label, Badge, Separator, Progress, Skeleton, and Alert in a CMake package with generated light/dark QSS and a QtTest suite.
 
 See [docs/STATUS.md](docs/STATUS.md) for the verified matrix and remaining parity work.
 The exact geometry and translation rules are documented in the
@@ -187,6 +187,12 @@ component selection and screenshot options.
 ```bash
 cmake -S packages/cpp/shadcn_qt -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/macos
 cmake --build build
+
+# The widget tests are opt-in and run headless:
+cmake -S packages/cpp/shadcn_qt -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/macos \
+  -DSHADCN_QT_BUILD_TESTS=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
 ```
 
 Use Qt 5.15 by pointing `CMAKE_PREFIX_PATH` at a Qt5 kit; the same `CMakeLists.txt` selects Qt5 or Qt6 automatically.

@@ -21,14 +21,14 @@ Last verified: 2026-11-16.
 | Designer host smoke test | Passing on macOS | `pyside6-designer` opened a custom-widget `.ui` offscreen with no registration/import errors |
 | Python package | Published | Core 0.2.6 is on PyPI; wheel and sdist pass metadata/content checks, exclude private Pro implementation, and are verified through isolated PySide6 and PyQt installation tests |
 | Component gallery | Available | Searchable light/dark application provides interactive previews for all 66 public Core components plus four pages made only from stock QtWidgets |
-| C++ foundation | Available | Button, Input, Card, CMake install package, generated QSS resources; compiled with Qt 6.9 |
+| C++ foundation | Available | Nine widgets (button, input, card, label, badge, separator, progress, skeleton, alert) with the Python wrapper's choice vocabulary, a QtTest suite, CMake install package, and generated QSS resources; built and tested locally with Qt 6.9.3 + MinGW |
 | Documentation | Passing | VitePress production build succeeds; a generated component reference covers all 66 widgets with their component ids, Designer properties, and variants, and CI fails when it drifts |
 | Visual profile | Verified | Classic `new-york` geometry and interaction states with the Zinc light/dark palette, plus Chrome-style document tabs; all 66 Gallery previews render and the core metrics are covered by automated contract tests |
 | Native screenshot regression | Available, platform-scoped | Four stock-QtWidgets Gallery pages have committed light/dark baselines (8 images) with tolerant perceptual regression tests and a reproducible update script; baselines live in a per-platform directory and a platform without baselines skips instead of failing |
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs six jobs:
+`.github/workflows/ci.yml` runs seven jobs:
 
 | Job | Platform | Coverage |
 |---|---|---|
@@ -37,6 +37,7 @@ Last verified: 2026-11-16.
 | `checks` | ubuntu, Python 3.9/3.11/3.13 | License, version, branding, and Core/Pro boundary checks plus the full suite **without** a Qt binding to prove the degraded import path |
 | `qt` | ubuntu | Full suite on PySide6 and PyQt6 with `QT_QPA_PLATFORM=offscreen` |
 | `windows` | windows-latest | Full suite on PySide6 with `QT_QPA_PLATFORM=offscreen` |
+| `cpp` | ubuntu | Builds the C++ library against Qt 6 and runs its QtTest suite through CTest |
 | `package` | ubuntu | Builds the wheel and sdist, validates their contents (including `py.typed`), and runs `twine check --strict` |
 
 PyQt5 is deliberately outside the matrix. Qt 5.15 crashes with an access violation when the `offscreen` platform plugin shows a `QMessageBox`; a bare PyQt5 script with no shadcn-qt code reproduces it, so the failure is in the binding/platform pair, not in this project. PyQt5 therefore stays a manually verified desktop binding — see `docs/NATIVE_WIDGETS`-style desktop runs in `CONTRIBUTING.md` — until an offscreen-safe configuration is found.
@@ -56,6 +57,10 @@ Measured on Windows 11 with PySide6 6.8.3, PyQt6 6.8.1, and PyQt5 5.15.11, `QT_Q
 
 The eight skips are the Windows screenshot baselines, which have not been generated yet. Linux and macOS baselines remain macOS-rendered and are validated by the `qt` job.
 
+The C++ suite (`packages/cpp/shadcn_qt/tests`, 12 test functions) was run on Windows 11
+with Qt 6.9.3 and GCC 13.1.0; the `cpp` CI job repeats it on Linux against the
+distribution Qt 6.
+
 ## shadcn/ui alignment
 
 The public Python catalog now provides a Qt-native class for every named component in the current shadcn/ui index. Its visual baseline is the classic `new-york` registry with the Zinc palette. Web-only implementation details are intentionally translated instead of copied: Radix DOM primitives become QWidget composition, CSS direction providers become a `Direction` container, Recharts becomes a dependency-free Qt-painted `Chart`, and typography CSS becomes a `Typography.level` property. The audited geometry and translation rules are recorded in `docs/STYLE_BASELINE.md`.
@@ -64,7 +69,7 @@ This is visual-contract and intent alignment, not a claim that different platfor
 
 ## Remaining hardening work
 
-- Bring the C++ widget catalog to parity with the Python catalog; the three current widgets are the smallest part of the project.
+- Bring the remaining C++ widget catalog to parity with the Python catalog; nine of the 66 Python widgets currently have a C++ class.
 - Add native Designer plugins for C++ consumers; the current drag/drop integration is Python-hosted and the recommended host is `pyside6-designer`.
 - Generate Windows screenshot baselines on a real desktop session (the tests currently skip there) and add PySide2 coverage under an older supported Python.
 - Deepen focus-ring and screen-reader conformance: the new keyboard model and accessibility metadata are covered by event-level tests, but focus-ring rendering and assistive-technology output are only validated structurally, not on a real screen reader.
