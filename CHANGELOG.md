@@ -54,6 +54,10 @@ All notable changes to shadcn-qt Core are documented here. The project follows
   hovered point with a value bubble, draws `No data` for an empty series, and
   exposes `indexAt()`, `hoveredIndex`, and `tooltipText()` for tests and
   programmatic highlighting; `showGrid` is a Designer property.
+- `Chart` accepts extra series through `addSeries()`/`clearSeries()`: bars are
+  grouped per slot, lines are drawn in parallel, a legend appears once there are
+  two series, the tooltip reports every series at the hovered index, and the
+  accessible description gains a `N series` prefix.
 - `DataTable` gained `rowActivated(row)`, `activateRow()`, `headers()`, and
   `rowData()`, and paints an empty state that distinguishes `No rows` from
   `No matching rows`.

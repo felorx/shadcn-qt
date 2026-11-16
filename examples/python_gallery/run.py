@@ -1222,6 +1222,8 @@ def build_component_preview(name: str, parent: Any = None) -> Any:
                 host, chart_type=chart_type, values=[12, 28, 18, 42, 34, 50]
             )
             chart.setMinimumHeight(220)
+            chart.addSeries("Last week", [8, 20, 26, 30, 38, 44])
+            chart.addSeries("Forecast", [16, 22, 30, 36, 44, 52])
             row.addWidget(chart, 1)
 
     elif name == "DataTable":

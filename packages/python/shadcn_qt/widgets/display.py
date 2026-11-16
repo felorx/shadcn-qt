@@ -625,6 +625,14 @@ class Calendar(QtWidgets.QCalendarWidget):
         QtCore.QTimer.singleShot(0, self._install_delegate)
 
 
+def _parse_chart_values(values: Union[str, Iterable[float]]) -> list[float]:
+    if isinstance(values, str):
+        parts = [part for part in values.split(",") if part.strip()]
+    else:
+        parts = list(values)
+    return [float(value.strip() if isinstance(value, str) else value) for value in parts]
+
+
 class Chart(QtWidgets.QFrame):
     """A lightweight, dependency-free line or bar chart."""
 
@@ -642,6 +650,7 @@ class Chart(QtWidgets.QFrame):
         self.setAccessibleName("Chart")
         self._chart_type = "line"
         self._values = []
+        self._series: list[dict[str, Any]] = []
         self._show_grid = True
         self._hover_index = -1
         self.setMouseTracking(True)
@@ -664,15 +673,9 @@ class Chart(QtWidgets.QFrame):
         return ", ".join(f"{value:g}" for value in self._values)
 
     def set_values(self, values: Union[str, Iterable[float]]) -> None:
-        if isinstance(values, str):
-            # Clearing the Designer property yields an empty string, which must
-            # mean "no data" rather than a parse error.
-            parts = [part for part in values.split(",") if part.strip()]
-        else:
-            parts = list(values)
-        self._values = [
-            float(value.strip() if isinstance(value, str) else value) for value in parts
-        ]
+        # Clearing the Designer property yields an empty string, which must mean
+        # "no data" rather than a parse error.
+        self._values = _parse_chart_values(values)
         self._hover_index = -1
         self.update()
         self._sync_accessible_description()
@@ -690,6 +693,69 @@ class Chart(QtWidgets.QFrame):
         self._show_grid = show
         self.update()
 
+    def add_series(
+        self, name: str, values: Union[str, Iterable[float]], color: Any = None
+    ) -> None:
+        """Append an extra series; the primary one still comes from ``values``."""
+        parsed = _parse_chart_values(values)
+        self._series.append({"name": str(name), "values": parsed, "color": color})
+        self._hover_index = -1
+        self.update()
+        self._sync_accessible_description()
+
+    def clear_series(self) -> None:
+        if not self._series:
+            return
+        self._series.clear()
+        self._hover_index = -1
+        self.update()
+        self._sync_accessible_description()
+
+    def series(self) -> list[tuple[str, list[float]]]:
+        """Return every series as ``(name, values)``; the primary one is first."""
+        return [(name, list(values)) for name, values, _ in self._series_entries()]
+
+    def seriesCount(self) -> int:
+        return len(self._series_entries())
+
+    def _series_entries(self) -> list[tuple[str, list[float], Any]]:
+        entries: list[tuple[str, list[float], Any]] = []
+        if self._values:
+            entries.append(("", list(self._values), self._series_color(0)))
+        for position, item in enumerate(self._series):
+            entries.append(
+                (
+                    item["name"],
+                    list(item["values"]),
+                    item["color"] or self._series_color(position + 1),
+                )
+            )
+        return entries
+
+    def _series_names(self, entries: list[tuple[str, list[float], Any]]) -> list[str]:
+        return [name or f"Series {position + 1}" for position, (name, _, _) in enumerate(entries)]
+
+    def _all_values(self) -> list[float]:
+        values: list[float] = list(self._values)
+        for item in self._series:
+            values.extend(item["values"])
+        return values
+
+    def _value_count(self) -> int:
+        return max((len(values) for _, values, _ in self._series_entries()), default=0)
+
+    def _series_color(self, index: int) -> Any:
+        base = semantic_color(self, "primary", fallback_role="Highlight")
+        if index <= 0:
+            return base
+        hue, saturation, value, alpha = base.getHsv()
+        if hue < 0:
+            hue = 220
+            saturation = max(saturation, 140)
+        return QtGui.QColor.fromHsv(
+            (hue + index * 57) % 360, max(140, saturation), max(150, value), alpha
+        )
+
     def hovered_index(self) -> int:
         return self._hover_index
 
@@ -704,16 +770,17 @@ class Chart(QtWidgets.QFrame):
 
     def index_at(self, x: float) -> int:
         """Map a horizontal widget coordinate onto a value index."""
-        if not self._values:
+        count = self._value_count()
+        if not count:
             return -1
         bounds = self._plot_rect()
         if not bounds.width():
             return 0
         ratio = (x - bounds.left()) / float(bounds.width())
         ratio = min(1.0, max(0.0, ratio))
-        last = len(self._values) - 1
+        last = count - 1
         if self._chart_type == "bar":
-            return min(last, int(ratio * len(self._values)))
+            return min(last, int(ratio * count))
         if last <= 0:
             return 0
         return int(round(ratio * last))
@@ -721,19 +788,41 @@ class Chart(QtWidgets.QFrame):
     def tooltipText(self, index: Optional[int] = None) -> str:
         """Return the hover readout for ``index``, or for the hovered point."""
         position = self._hover_index if index is None else index
-        if position < 0 or position >= len(self._values):
+        entries = self._series_entries()
+        if position < 0 or position >= self._value_count():
             return ""
+        if len(entries) > 1:
+            names = self._series_names(entries)
+            parts = [
+                f"{name} {values[position]:g}"
+                for name, values in zip(names, (values for _, values, _ in entries))
+                if position < len(values)
+            ]
+            return " · ".join(parts)
         return f"Value {self._values[position]:g}"
+
+    def _legend_entries(self) -> list[tuple[str, Any]]:
+        entries = self._series_entries()
+        if len(entries) < 2:
+            return []
+        return list(zip(self._series_names(entries), (color for _, _, color in entries)))
+
+    def _legend_height(self) -> float:
+        if not self._legend_entries():
+            return 0.0
+        return float(self.fontMetrics().height()) + 4.0
 
     def _plot_rect(self) -> Any:
         inset = 12
         gutter = 34 if self._show_grid else 0
-        return self.rect().adjusted(inset + gutter, inset, -inset, -inset)
+        top = inset + (self._legend_height() + 4.0 if self._legend_entries() else 0.0)
+        return self.rect().adjusted(inset + gutter, int(top), -inset, -inset)
 
     def _axis_ticks(self) -> list[tuple[float, str]]:
-        if not self._values:
+        values = self._all_values()
+        if not values:
             return []
-        low, high = min(self._values), max(self._values)
+        low, high = min(values), max(values)
         middle = (low + high) / 2
         return [(high, f"{high:g}"), (middle, f"{middle:g}"), (low, f"{low:g}")]
 
@@ -751,12 +840,15 @@ class Chart(QtWidgets.QFrame):
         self.set_hovered_index(-1)
 
     def _sync_accessible_description(self) -> None:
-        if not self._values:
+        values = self._all_values()
+        if not values:
             self.setAccessibleDescription("Empty chart")
             return
-        low, high = min(self._values), max(self._values)
+        low, high = min(values), max(values)
+        series = self.seriesCount()
+        prefix = f"{series} series, " if series > 1 else ""
         self.setAccessibleDescription(
-            f"{self._chart_type.title()} chart, {len(self._values)} values "
+            f"{self._chart_type.title()} chart, {prefix}{len(values)} values "
             f"from {low:g} to {high:g}"
         )
 
@@ -767,51 +859,77 @@ class Chart(QtWidgets.QFrame):
         if antialias is None:
             antialias = QtGui.QPainter.RenderHint.Antialiasing
         painter.setRenderHint(antialias, True)
-        if not self._values:
+        values = self._all_values()
+        if not values:
             painter.setPen(semantic_color(self, "mutedForeground"))
             painter.drawText(self.rect(), int(_align_center()), "No data")
             return
+        entries = self._series_entries()
         bounds = self._plot_rect()
-        low, high = min(self._values), max(self._values)
+        low, high = min(values), max(values)
         span = high - low or 1.0
-        color = self.palette().highlight().color()
         if self._show_grid:
             self._paint_grid(painter)
+        count = self._value_count()
         if self._chart_type == "bar":
             no_pen = getattr(QtCore.Qt, "NoPen", None)
             if no_pen is None:
                 no_pen = QtCore.Qt.PenStyle.NoPen
             painter.setPen(no_pen)
-            painter.setBrush(color)
-            cell_width = bounds.width() / max(1, len(self._values))
-            for index, value in enumerate(self._values):
-                height = max(2.0, (value - low) / span * bounds.height())
-                painter.drawRect(
-                    QtCore.QRectF(
-                        bounds.left() + index * cell_width + cell_width * 0.15,
-                        bounds.bottom() - height,
-                        cell_width * 0.7,
-                        height,
-                    )
-                )
-        else:
-            painter.setPen(QtGui.QPen(color, 2))
-            step = bounds.width() / max(1, len(self._values) - 1)
-            points = [
-                QtCore.QPointF(
-                    bounds.left() + index * step,
-                    bounds.bottom() - (value - low) / span * bounds.height(),
-                )
-                for index, value in enumerate(self._values)
-            ]
-            for start, end in zip(points, points[1:]):
-                painter.drawLine(start, end)
-            if self._hover_index >= 0:
+            cell_width = bounds.width() / max(1, count)
+            slot = cell_width * 0.7 / max(1, len(entries))
+            for position, (_, series_values, color) in enumerate(entries):
                 painter.setBrush(color)
-                radius = 3.0
-                point = points[self._hover_index]
-                painter.drawEllipse(point, radius, radius)
+                for index, value in enumerate(series_values):
+                    height = max(2.0, (value - low) / span * bounds.height())
+                    painter.drawRect(
+                        QtCore.QRectF(
+                            bounds.left()
+                            + index * cell_width
+                            + cell_width * 0.15
+                            + position * slot,
+                            bounds.bottom() - height,
+                            slot * 0.92,
+                            height,
+                        )
+                    )
+        else:
+            step = bounds.width() / max(1, count - 1)
+            for _, series_values, color in entries:
+                painter.setPen(QtGui.QPen(color, 2))
+                points = [
+                    QtCore.QPointF(
+                        bounds.left() + index * step,
+                        bounds.bottom() - (value - low) / span * bounds.height(),
+                    )
+                    for index, value in enumerate(series_values)
+                ]
+                for start, end in zip(points, points[1:]):
+                    painter.drawLine(start, end)
+                if 0 <= self._hover_index < len(points):
+                    painter.setBrush(color)
+                    point = points[self._hover_index]
+                    painter.drawEllipse(point, 3.0, 3.0)
+        self._paint_legend(painter)
         self._paint_tooltip(painter)
+
+    def _paint_legend(self, painter: Any) -> None:
+        legend = self._legend_entries()
+        if not legend:
+            return
+        metric = painter.fontMetrics()
+        painter.setPen(semantic_color(self, "mutedForeground"))
+        x = 12.0
+        baseline = 12.0 + metric.ascent()
+        for name, color in legend:
+            painter.setPen(_qt_pen_none())
+            painter.setBrush(color)
+            painter.drawEllipse(
+                QtCore.QPointF(x + 3.0, 12.0 + metric.height() / 2.0), 3.0, 3.0
+            )
+            painter.setPen(semantic_color(self, "mutedForeground"))
+            painter.drawText(QtCore.QPointF(x + 10.0, baseline), name)
+            x += 10.0 + metric.horizontalAdvance(name) + 16.0
 
     def _paint_grid(self, painter: Any) -> None:
         bounds = self._plot_rect()
@@ -845,15 +963,19 @@ class Chart(QtWidgets.QFrame):
         padding = 6.0
         width = float(metric.horizontalAdvance(text)) + padding * 2
         height = float(metric.height()) + padding
+        count = max(1, self._value_count())
         if self._chart_type == "bar":
-            cell = bounds.width() / max(1, len(self._values))
+            cell = bounds.width() / count
             center_x = bounds.left() + cell * (self._hover_index + 0.5)
         else:
-            step = bounds.width() / max(1, len(self._values) - 1)
+            step = bounds.width() / max(1, count - 1)
             center_x = bounds.left() + step * self._hover_index
-        low, high = min(self._values), max(self._values)
+        values = self._all_values()
+        entries = self._series_entries()
+        anchor = entries[0][1] if entries else []
+        low, high = min(values), max(values)
         span = high - low or 1.0
-        value = self._values[self._hover_index]
+        value = anchor[self._hover_index] if self._hover_index < len(anchor) else high
         center_y = bounds.bottom() - (value - low) / span * bounds.height()
         left = min(max(0.0, center_x - width / 2), float(self.width()) - width)
         top = center_y - height - 10.0
@@ -878,6 +1000,8 @@ class Chart(QtWidgets.QFrame):
     hoveredIndex = hovered_index
     setHoveredIndex = set_hovered_index
     plotRect = _plot_rect
+    addSeries = add_series
+    clearSeries = clear_series
     chartType = _qt.qt_property(str, fget=get_chart_type, fset=set_chart_type)
     values = _qt.qt_property(str, fget=get_values, fset=set_values)
     showGrid = _qt.qt_property(bool, fget=get_show_grid, fset=set_show_grid)

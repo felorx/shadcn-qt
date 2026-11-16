@@ -26,6 +26,28 @@ chart.showGrid = True          # y-axis tick labels and reference lines
 The chart reserves a 34 px gutter for the axis labels when the grid is on, so
 `plotRect()` — the area the series is drawn into — shrinks by that amount.
 
+### Several series
+
+`values` stays the primary series. `addSeries(name, values)` appends more, and
+the chart paints them side by side (bars) or as parallel lines, with a legend
+once there are two or more.
+
+```python
+chart = Chart(values="12, 28, 18, 42, 34")
+chart.addSeries("Last week", "8, 20, 26, 30, 38")
+chart.addSeries("Forecast", "16, 22, 30, 36, 44")
+
+chart.seriesCount()          # 3
+chart.series()               # [("", [...]), ("Last week", [...]), ...]
+chart.tooltipText(3)         # "Series 1 42 · Last week 30 · Forecast 36"
+chart.clearSeries()          # back to the primary series only
+```
+
+The primary series is labelled `Series 1` in the tooltip and legend, because
+`values` carries no name. Series without an explicit `color` derive one from the
+theme's primary colour by rotating the hue, so light and dark palettes both stay
+readable.
+
 ## DataTable
 
 ```python
@@ -44,11 +66,13 @@ table.activateRow(0)
 | Activation | Double-clicking a row, or calling `activateRow(row)`, emits `rowActivated(row)` |
 | Row access | `headers()`, `rowData(row)`, and `accessibleDescription()` report shape |
 | Empty state | `No rows`, or `No matching rows` when the filter hides everything |
+
 Row indexes in `rowData()` and `rowActivated` are source-model indexes, so they
 stay stable while the visible order changes through sorting and filtering.
 
 ## What is still open
 
-Multi-series charts, high-volume or virtualised data adapters, and an editable
-cell mode are deliberately out of scope for Core; see the remaining hardening
-work in `docs/STATUS.md`.
+Editable cells, column resizing helpers, high-volume or virtualised data
+adapters, and a full charting API (axes with scales, stacked series, zoom) are
+deliberately out of scope for Core; see the remaining hardening work in
+`docs/STATUS.md`.

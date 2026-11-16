@@ -134,3 +134,38 @@ def test_data_table_empty_and_filtered_states_render(runtime, settle):
     app.processEvents()
     assert table._proxy_model.rowCount() == 0
     assert not table.grab().isNull()
+
+
+def test_chart_series_api(runtime, settle):
+    from shadcn_qt.widgets import Chart
+
+    chart = settle(Chart(values="1, 4, 2, 5"))
+    assert chart.seriesCount() == 1
+    assert chart.series() == [("", [1.0, 4.0, 2.0, 5.0])]
+    assert chart.tooltipText(2) == "Value 2"
+
+    chart.addSeries("Last week", "2, 3, 1, 4")
+    assert chart.seriesCount() == 2
+    assert chart.series()[1] == ("Last week", [2.0, 3.0, 1.0, 4.0])
+    assert chart.accessibleDescription().startswith("Line chart, 2 series")
+    assert chart.tooltipText(2) == "Series 1 2 · Last week 1"
+
+    chart.clearSeries()
+    assert chart.seriesCount() == 1
+    assert "2 series" not in chart.accessibleDescription()
+
+
+def test_chart_multi_series_shifts_the_plot_and_renders(runtime, settle):
+    from shadcn_qt.widgets import Chart
+
+    chart = settle(Chart(values="1, 2, 3"))
+    single_top = chart._plot_rect().top()
+
+    chart.addSeries("Compare", "3, 2, 1")
+    assert chart._plot_rect().top() > single_top
+    assert not chart.grab().isNull()
+
+    bar = settle(Chart(chart_type="bar", values="1, 2, 3"))
+    bar.addSeries("Compare", "3, 2, 1")
+    bar.set_hovered_index(1)
+    assert not bar.grab().isNull()
