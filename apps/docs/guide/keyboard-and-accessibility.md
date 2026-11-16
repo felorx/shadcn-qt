@@ -53,6 +53,24 @@ construction time. The metadata lives in the existing Qt accessibility
 properties, so `QAccessible`, Qt Designer, and automation tools that read
 `accessibleName`/`accessibleDescription` observe it without extra integration.
 
+## Focus visibility
+
+A keyboard model is only usable when the focus is visible, so every focusable
+Core widget draws a ring while it holds focus:
+
+| Control | Where the ring comes from |
+|---|---|
+| `Checkbox`, `RadioButton`, `Switch` | Painted around the indicator in `widgets/controls.py` |
+| `Slider` | Painted around the groove in `widgets/controls.py` |
+| `DataTable`, `Command` results, list/tree views | `:focus` border in the generated style sheet |
+| `Button`, `Toggle`, inputs, `Select`, `Combobox`, `DatePicker`, `SpinBox` | `:focus` border in the generated style sheet |
+| `Tabs`, `TabPane` | `::tab:focus` border in the generated style sheet |
+
+The ring colour is the `ring` token, so it follows the theme like every other
+surface. Two controls need custom painting: a Qt style sheet can style
+subcontrols but cannot draw outside the widget, and the slider handle border is
+the same colour as the ring in every bundled theme.
+
 ## Testing keyboard behavior
 
 Keyboard and accessibility behavior is covered by

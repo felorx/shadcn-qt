@@ -385,6 +385,24 @@ class Slider(QtWidgets.QSlider):
         self.setOrientation(horizontal)
         self.setMinimumHeight(20)
 
+    def paintEvent(self, event: Any) -> None:
+        super().paintEvent(event)
+        if not self.hasFocus():
+            return
+        # A style sheet cannot draw outside a subcontrol, and the handle border
+        # is the same colour as the ring in most themes, so the ring itself is
+        # painted around the whole groove.
+        painter = QtGui.QPainter(self)
+        enable_antialiasing(painter)
+        painter.setBrush(_qt_enum("NoBrush", "BrushStyle"))
+        painter.setPen(QtGui.QPen(semantic_color(self, "ring"), 2))
+        radius = semantic_radius(self, "sm")
+        painter.drawRoundedRect(
+            QtCore.QRectF(self.rect()).adjusted(1.0, 1.0, -1.0, -1.0),
+            radius,
+            radius,
+        )
+
 
 class Progress(QtWidgets.QProgressBar):
     def __init__(self, parent: Optional[Any] = None) -> None:

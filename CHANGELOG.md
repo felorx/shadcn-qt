@@ -30,6 +30,10 @@ All notable changes to shadcn-qt Core are documented here. The project follows
   slot, and `Chart`/`DataTable` describe their current content.
 - Added `packages/python/tests/test_keyboard_and_accessibility.py` with
   event-level coverage for the keyboard model and the accessibility metadata.
+- Made focus visible on every focusable Core widget: `Slider` paints a ring
+  around its groove, `Checkbox`, `RadioButton`, and `Switch` keep their painted
+  indicator ring, and the item views (`DataTable`, `Command` results, lists,
+  trees, column views) gained a `:focus` border in the generated style sheet.
 - Added `tools/generate_component_reference.py` and the generated
   `apps/docs/components/reference.md`, which documents all 66 widgets with their
   component ids, Designer properties, and variants; the artifacts CI job fails

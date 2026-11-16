@@ -463,6 +463,15 @@ QColumnView[shadcn_qt_component]::item {{ padding: 6px 8px; border: none; border
 QListView[shadcn_qt_component]::item:hover:!selected,
 QTreeView[shadcn_qt_component]::item:hover:!selected,
 QColumnView[shadcn_qt_component]::item:hover:!selected {{ background: {c["accent"]}; color: {c["accentForeground"]}; }}
+
+/* Keyboard focus. The selection controls and the slider paint their own ring
+   in widgets/controls.py; these rules cover the item views, so a keyboard user
+   can always see where the focus went. */
+QTableView[shadcn_qt_component="data-table"]:focus,
+QTableWidget[shadcn_qt_component="table"]:focus,
+QListView[shadcn_qt_component]:focus,
+QTreeView[shadcn_qt_component]:focus,
+QColumnView[shadcn_qt_component]:focus {{ border: 1px solid {c["ring"]}; }}
 QCalendarWidget[shadcn_qt_component="calendar"] QToolButton {{ background: transparent; border: none; border-radius: {r_md}; padding: 6px; }}
 QCalendarWidget[shadcn_qt_component="calendar"] QToolButton:hover {{ background: {c["accent"]}; }}
 QCalendarWidget[shadcn_qt_component="calendar"] QToolButton#qt_calendar_monthbutton {{ padding: 6px 22px 6px 8px; }}

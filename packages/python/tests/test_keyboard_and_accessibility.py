@@ -296,3 +296,47 @@ def test_data_table_describes_its_shape(runtime):
     table.setRows(["Name", "Role"], [["Sam", "Designer"], ["Ada", "Admin"]])
     assert table.accessibleName() == "Data table"
     assert table.accessibleDescription() == "2 rows, 2 columns"
+
+
+def test_stylesheet_draws_focus_rings():
+    """Every focusable control that does not paint its own ring gets one from QSS."""
+
+    from shadcn_qt import theme_stylesheet
+
+    stylesheet = theme_stylesheet("light")
+    for selector in (
+        'QTableView[shadcn_qt_component="data-table"]:focus',
+        'QTableWidget[shadcn_qt_component="table"]:focus',
+        'QListView[shadcn_qt_component]:focus',
+        'QTreeView[shadcn_qt_component]:focus',
+        'QColumnView[shadcn_qt_component]:focus',
+    ):
+        assert selector in stylesheet, selector
+
+def test_slider_paints_a_focus_ring(runtime):
+    """A style sheet cannot outline a slider, so the widget paints its own ring."""
+
+    _, _, _, QtWidgets = runtime
+    from shadcn_qt import Slider
+
+    host = QtWidgets.QWidget()
+    layout = QtWidgets.QVBoxLayout(host)
+    slider = Slider()
+    slider.setMinimum(0)
+    slider.setMaximum(100)
+    slider.setValue(40)
+    other = QtWidgets.QLineEdit()
+    layout.addWidget(slider)
+    layout.addWidget(other)
+    host.show()
+    host.activateWindow()
+    host.setFocus()
+    QtWidgets.QApplication.processEvents()
+    other.setFocus()
+    QtWidgets.QApplication.processEvents()
+    unfocused = slider.grab().toImage()
+    slider.setFocus()
+    QtWidgets.QApplication.processEvents()
+    focused = slider.grab().toImage()
+    assert unfocused != focused
+    host.close()
