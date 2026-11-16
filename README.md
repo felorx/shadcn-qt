@@ -20,7 +20,7 @@ The project is published by [Felorx](https://felorx.com).
 - **Themes:** built-in light/dark themes, process-wide configuration, per-application overrides, JSON themes, custom QSS, radius, and font overrides.
 - **Visual baseline:** classic shadcn/ui `new-york` geometry and states with the Zinc light/dark palette, including custom-painted selection controls and Qt-native overlay transitions.
 - **Legacy adoption:** the complete native QtWidgets family receives component-specific or neutral fallback styling without changing existing classes.
-- **C++:** Button, Input, Card, Label, Badge, Separator, Progress, Skeleton, Alert, Spinner, TextArea, Select, Slider, Checkbox, RadioButton, Switch, Avatar, Tabs, Toggle, TabPane, Collapsible, ButtonGroup, ToggleGroup, InputGroup, Kbd, Empty, Breadcrumb, Pagination, Table, ScrollArea, Resizable, NativeSelect, DatePicker, AspectRatio, and Direction in a CMake package with generated light/dark QSS and a QtTest suite.
+- **C++:** Button, Input, Card, Label, Badge, Separator, Progress, Skeleton, Alert, Spinner, TextArea, Select, Slider, Checkbox, RadioButton, Switch, Avatar, Tabs, Toggle, TabPane, Collapsible, ButtonGroup, ToggleGroup, InputGroup, Kbd, Empty, Breadcrumb, Pagination, Table, ScrollArea, Resizable, NativeSelect, DatePicker, AspectRatio, Direction, Accordion, RadioGroup, Field, and Calendar in a CMake package with generated light/dark QSS and a QtTest suite.
 
 See [docs/STATUS.md](docs/STATUS.md) for the verified matrix and remaining parity work.
 The exact geometry and translation rules are documented in the

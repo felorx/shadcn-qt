@@ -10,9 +10,12 @@
 #include <QRegularExpression>
 
 #include "shadcn_qt/ShadcnAlert.h"
+#include "shadcn_qt/ShadcnAccordion.h"
 #include "shadcn_qt/ShadcnAspectRatio.h"
 #include "shadcn_qt/ShadcnAvatar.h"
+#include "shadcn_qt/ShadcnCalendar.h"
 #include "shadcn_qt/ShadcnCollapsible.h"
+#include "shadcn_qt/ShadcnField.h"
 #include "shadcn_qt/ShadcnDirection.h"
 #include "shadcn_qt/ShadcnBadge.h"
 #include "shadcn_qt/ShadcnBreadcrumb.h"
@@ -30,6 +33,7 @@
 #include "shadcn_qt/ShadcnProgress.h"
 #include "shadcn_qt/ShadcnPushButton.h"
 #include "shadcn_qt/ShadcnRadioButton.h"
+#include "shadcn_qt/ShadcnRadioGroup.h"
 #include "shadcn_qt/ShadcnResizable.h"
 #include "shadcn_qt/ShadcnScrollArea.h"
 #include "shadcn_qt/ShadcnSelect.h"
@@ -92,6 +96,10 @@ private slots:
     void aspectRatioDerivesHeightFromWidth();
     void directionFlipsTheLayout();
     void collapsibleTogglesItsContent();
+    void accordionKeepsOneSectionOpen();
+    void radioGroupReportsTheSelectedValue();
+    void fieldShowsRequiredMarkerAndError();
+    void calendarUsesTheQuietChrome();
     void themeLoadsTheGeneratedStylesheet();
 };
 
@@ -129,6 +137,10 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnAspectRatio aspectRatio;
     const ShadcnDirection direction;
     const ShadcnCollapsible collapsible;
+    const ShadcnAccordion accordion;
+    const ShadcnRadioGroup radioGroup;
+    const ShadcnField field;
+    const ShadcnCalendar calendar;
 
     QCOMPARE(componentOf(label), QStringLiteral("label"));
     QCOMPARE(componentOf(badge), QStringLiteral("badge"));
@@ -186,6 +198,10 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(componentOf(aspectRatio), QStringLiteral("aspect-ratio"));
     QCOMPARE(componentOf(direction), QStringLiteral("direction"));
     QCOMPARE(componentOf(collapsible), QStringLiteral("collapsible"));
+    QCOMPARE(componentOf(accordion), QStringLiteral("accordion"));
+    QCOMPARE(componentOf(radioGroup), QStringLiteral("radio-group"));
+    QCOMPARE(componentOf(field), QStringLiteral("field"));
+    QCOMPARE(componentOf(calendar), QStringLiteral("calendar"));
 }
 
 void WidgetTest::labelKeepsKnownVariant()
@@ -711,6 +727,92 @@ void WidgetTest::collapsibleTogglesItsContent()
 
     section.setTitle(QStringLiteral("Advanced"));
     QCOMPARE(section.trigger()->text(), QStringLiteral("Advanced"));
+}
+
+void WidgetTest::accordionKeepsOneSectionOpen()
+{
+    ShadcnAccordion accordion;
+    QCOMPARE(accordion.count(), 0);
+    QCOMPARE(accordion.isExclusive(), true);
+
+    ShadcnLabel first(QStringLiteral("First body"));
+    ShadcnLabel second(QStringLiteral("Second body"));
+    ShadcnCollapsible* one = accordion.addItem(&first, QStringLiteral("First"));
+    ShadcnCollapsible* two = accordion.addItem(&second, QStringLiteral("Second"));
+
+    QCOMPARE(accordion.count(), 2);
+    QCOMPARE(accordion.accessibleDescription(), QStringLiteral("2 sections"));
+    QCOMPARE(one->isExpanded(), true);
+    QCOMPARE(two->isExpanded(), false);
+    QCOMPARE(accordion.currentIndex(), 0);
+
+    QSignalSpy spy(&accordion, &ShadcnAccordion::currentChanged);
+    two->setExpanded(true);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toInt(), 1);
+    QCOMPARE(one->isExpanded(), false);
+    QCOMPARE(accordion.currentIndex(), 1);
+
+    accordion.setExclusive(false);
+    one->setExpanded(true);
+    QCOMPARE(one->isExpanded(), true);
+    QCOMPARE(two->isExpanded(), true);
+
+    accordion.setCurrentIndex(0);
+    QCOMPARE(accordion.currentIndex(), 0);
+    QCOMPARE(one->trigger()->accessibleName(), QStringLiteral("First: expanded"));
+}
+
+void WidgetTest::radioGroupReportsTheSelectedValue()
+{
+    ShadcnRadioGroup group;
+    QCOMPARE(group.count(), 0);
+    QCOMPARE(group.value(), QString());
+
+    group.addOption(QStringLiteral("starter"), QStringLiteral("Starter"));
+    group.addOption(QStringLiteral("growth"));
+    QCOMPARE(group.count(), 2);
+
+    QSignalSpy spy(&group, &ShadcnRadioGroup::valueChanged);
+    group.setValue(QStringLiteral("growth"));
+    QCOMPARE(group.value(), QStringLiteral("growth"));
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toString(), QStringLiteral("growth"));
+
+    group.setValue(QStringLiteral("missing"));
+    QCOMPARE(group.value(), QStringLiteral("growth"));
+}
+
+void WidgetTest::fieldShowsRequiredMarkerAndError()
+{
+    ShadcnField field(nullptr, QStringLiteral("Email"), QStringLiteral("Work address"));
+    QCOMPARE(componentOf(field), QStringLiteral("field"));
+    QCOMPARE(field.label(), QStringLiteral("Email"));
+    QCOMPARE(field.description(), QStringLiteral("Work address"));
+    QCOMPARE(field.isRequired(), false);
+    QCOMPARE(field.error(), QString());
+    QCOMPARE(field.labelWidget()->text(), QStringLiteral("Email"));
+
+    field.setRequired(true);
+    QCOMPARE(field.label(), QStringLiteral("Email *"));
+    QCOMPARE(field.labelWidget()->text(), QStringLiteral("Email *"));
+
+    field.setLabel(QStringLiteral("Backup email"));
+    QCOMPARE(field.labelWidget()->text(), QStringLiteral("Backup email *"));
+
+    field.setError(QStringLiteral("Required"));
+    QCOMPARE(field.error(), QStringLiteral("Required"));
+
+    ShadcnInput input;
+    field.setControl(&input);
+    QCOMPARE(input.parentWidget() != nullptr, true);
+}
+
+void WidgetTest::calendarUsesTheQuietChrome()
+{
+    ShadcnCalendar calendar;
+    QCOMPARE(componentOf(calendar), QStringLiteral("calendar"));
+    QCOMPARE(calendar.isGridVisible(), false);
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()

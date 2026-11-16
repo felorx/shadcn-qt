@@ -12,6 +12,15 @@
 namespace shadcn_qt {
 namespace detail {
 
+// Mirrors ``initialize_component`` from the Python layer: the QSS rules match on
+// the component id, and the object name is what a Designer form (or a test)
+// looks the widget up by.
+inline void tagComponent(QWidget* widget, const QString& component, const QString& objectName)
+{
+    widget->setObjectName(objectName);
+    widget->setProperty("shadcn_qt_component", component);
+}
+
 // Qt reads a widget's dynamic properties when its style is polished, so every
 // setter in this directory funnels through the same repolish helper.
 inline void refreshStyle(QWidget* widget)
