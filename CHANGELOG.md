@@ -39,7 +39,7 @@ All notable changes to shadcn-qt Core are documented here. The project follows
   component ids, Designer properties, and variants; the artifacts CI job fails
   when the page drifts from the sources.
 - Added the `Keyboard and accessibility` guide page.
-- Added fifty-seven C++ widgets — `ShadcnLabel`, `ShadcnBadge`, `ShadcnSeparator`,
+- Added sixty-six C++ widgets, one for every Python component — `ShadcnLabel`, `ShadcnBadge`, `ShadcnSeparator`,
   `ShadcnProgress`, `ShadcnSkeleton`, `ShadcnAlert`, `ShadcnTextArea`,
   `ShadcnSelect`, `ShadcnSlider`, `ShadcnCheckbox`, `ShadcnRadioButton`,
   `ShadcnTabs`, `ShadcnToggle`, `ShadcnTabPane`, `ShadcnButtonGroup`,
@@ -52,7 +52,10 @@ All notable changes to shadcn-qt Core are documented here. The project follows
   `ShadcnDrawer`, `ShadcnPopover`, `ShadcnTooltip`, `ShadcnCombobox`,
   `ShadcnInputOTP`, `ShadcnCarousel`, `ShadcnTypography`, `ShadcnDropdownMenu`,
   `ShadcnContextMenu`, `ShadcnMenubar`, `ShadcnToast`, `ShadcnSonner`,
-  `ShadcnHoverCard`, `ShadcnNavigationMenu`, and `ShadcnCommand`, alongside the original
+  `ShadcnHoverCard`, `ShadcnNavigationMenu`, `ShadcnCommand`, `ShadcnItem`,
+  `ShadcnMarker`, `ShadcnBubble`, `ShadcnAttachment`, `ShadcnMessage`,
+  `ShadcnMessageScroller`, `ShadcnSidebar`, `ShadcnDataTable`, and `ShadcnChart`,
+  alongside the original
   `ShadcnPushButton`, `ShadcnCard`,
   and `ShadcnInput` — that mirror the Python class vocabulary and repolish
   themselves when a choice property changes. `ShadcnSwitch` animates its thumb

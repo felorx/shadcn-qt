@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QColor>
 #include <QDebug>
 #include <QStyle>
 #include <QString>
@@ -33,6 +34,26 @@ inline void refreshStyle(QWidget* widget)
         widgetStyle->polish(widget);
     }
     widget->update();
+}
+
+// Widgets that paint themselves ask the palette for the two colours the Python
+// layer resolves through ``semantic_color``. Both bindings expose the same
+// palette roles, so the mapping stays inside this helper.
+inline QColor semanticColor(const QWidget* widget, const QString& token)
+{
+    if (token == QLatin1String("primary")) {
+        return widget->palette().color(QPalette::Highlight);
+    }
+    if (token == QLatin1String("primaryForeground")) {
+        return widget->palette().color(QPalette::HighlightedText);
+    }
+    if (token == QLatin1String("mutedForeground")) {
+        return widget->palette().color(QPalette::PlaceholderText);
+    }
+    if (token == QLatin1String("border")) {
+        return widget->palette().color(QPalette::Mid);
+    }
+    return widget->palette().color(QPalette::Text);
 }
 
 // The Python layer raises ValueError for an unknown choice. A C++ setter keeps

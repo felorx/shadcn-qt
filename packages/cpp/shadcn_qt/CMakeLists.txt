@@ -53,6 +53,15 @@ add_library(ShadcnQt STATIC
   src/ShadcnHoverCard.cpp
   src/ShadcnNavigationMenu.cpp
   src/ShadcnCommand.cpp
+  src/ShadcnItem.cpp
+  src/ShadcnMarker.cpp
+  src/ShadcnBubble.cpp
+  src/ShadcnAttachment.cpp
+  src/ShadcnMessage.cpp
+  src/ShadcnMessageScroller.cpp
+  src/ShadcnSidebar.cpp
+  src/ShadcnDataTable.cpp
+  src/ShadcnChart.cpp
   src/ShadcnAccordion.cpp
   src/ShadcnRadioGroup.cpp
   src/ShadcnField.cpp
@@ -110,6 +119,15 @@ add_library(ShadcnQt STATIC
   include/shadcn_qt/ShadcnHoverCard.h
   include/shadcn_qt/ShadcnNavigationMenu.h
   include/shadcn_qt/ShadcnCommand.h
+  include/shadcn_qt/ShadcnItem.h
+  include/shadcn_qt/ShadcnMarker.h
+  include/shadcn_qt/ShadcnBubble.h
+  include/shadcn_qt/ShadcnAttachment.h
+  include/shadcn_qt/ShadcnMessage.h
+  include/shadcn_qt/ShadcnMessageScroller.h
+  include/shadcn_qt/ShadcnSidebar.h
+  include/shadcn_qt/ShadcnDataTable.h
+  include/shadcn_qt/ShadcnChart.h
   include/shadcn_qt/ShadcnAccordion.h
   include/shadcn_qt/ShadcnRadioGroup.h
   include/shadcn_qt/ShadcnField.h

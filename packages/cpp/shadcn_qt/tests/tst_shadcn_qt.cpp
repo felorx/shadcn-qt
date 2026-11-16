@@ -6,6 +6,7 @@
 #include <QDate>
 #include <QVBoxLayout>
 #include <QListWidget>
+#include <QScrollBar>
 #include <QListWidgetItem>
 #include <QHeaderView>
 #include <QProgressBar>
@@ -20,7 +21,16 @@
 #include "shadcn_qt/ShadcnCarousel.h"
 #include "shadcn_qt/ShadcnCombobox.h"
 #include "shadcn_qt/ShadcnCollapsible.h"
+#include "shadcn_qt/ShadcnAttachment.h"
+#include "shadcn_qt/ShadcnBubble.h"
+#include "shadcn_qt/ShadcnChart.h"
 #include "shadcn_qt/ShadcnCommand.h"
+#include "shadcn_qt/ShadcnDataTable.h"
+#include "shadcn_qt/ShadcnItem.h"
+#include "shadcn_qt/ShadcnMarker.h"
+#include "shadcn_qt/ShadcnMessage.h"
+#include "shadcn_qt/ShadcnMessageScroller.h"
+#include "shadcn_qt/ShadcnSidebar.h"
 #include "shadcn_qt/ShadcnContextMenu.h"
 #include "shadcn_qt/ShadcnHoverCard.h"
 #include "shadcn_qt/ShadcnNavigationMenu.h"
@@ -124,6 +134,13 @@ private slots:
     void hoverCardAttachesToItsAnchor();
     void navigationMenuReportsItsChoice();
     void commandFiltersAndActivates();
+    void itemAndMarkerCarryTheirText();
+    void bubbleSwitchesItsAlignment();
+    void attachmentReportsItsRemoval();
+    void messagesScrollIntoTheirScroller();
+    void sidebarCollapsesToARail();
+    void dataTableExposesItsRows();
+    void chartParsesItsValues();
     void accordionKeepsOneSectionOpen();
     void radioGroupReportsTheSelectedValue();
     void fieldShowsRequiredMarkerAndError();
@@ -181,6 +198,15 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnHoverCard hoverCard;
     const ShadcnNavigationMenu navigationMenu;
     const ShadcnCommand command;
+    const ShadcnItem item;
+    const ShadcnMarker marker;
+    const ShadcnBubble bubble;
+    const ShadcnAttachment attachment;
+    const ShadcnMessage message;
+    const ShadcnMessageScroller scroller;
+    const ShadcnSidebar sidebar;
+    const ShadcnDataTable dataTable;
+    const ShadcnChart chart;
     const ShadcnAccordion accordion;
     const ShadcnRadioGroup radioGroup;
     const ShadcnField field;
@@ -254,6 +280,15 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(componentOf(hoverCard), QStringLiteral("hover-card"));
     QCOMPARE(componentOf(navigationMenu), QStringLiteral("navigation-menu"));
     QCOMPARE(componentOf(command), QStringLiteral("command"));
+    QCOMPARE(componentOf(item), QStringLiteral("item"));
+    QCOMPARE(componentOf(marker), QStringLiteral("marker"));
+    QCOMPARE(componentOf(bubble), QStringLiteral("bubble"));
+    QCOMPARE(componentOf(attachment), QStringLiteral("attachment"));
+    QCOMPARE(componentOf(message), QStringLiteral("message"));
+    QCOMPARE(componentOf(scroller), QStringLiteral("message-scroller"));
+    QCOMPARE(componentOf(sidebar), QStringLiteral("sidebar"));
+    QCOMPARE(componentOf(dataTable), QStringLiteral("data-table"));
+    QCOMPARE(componentOf(chart), QStringLiteral("chart"));
     QCOMPARE(componentOf(combobox), QStringLiteral("combobox"));
     QCOMPARE(componentOf(inputOtp), QStringLiteral("input-otp"));
     QCOMPARE(componentOf(carousel), QStringLiteral("carousel"));
@@ -1276,6 +1311,175 @@ void WidgetTest::commandFiltersAndActivates()
     QTest::keyClick(command.searchInput(), Qt::Key_Return);
     QCOMPARE(spy.count(), 1);
     QCOMPARE(spy.takeFirst().at(0).toString(), QStringLiteral("Copy"));
+}
+
+void WidgetTest::itemAndMarkerCarryTheirText()
+{
+    ShadcnItem item(nullptr, QStringLiteral("Deploy"), QStringLiteral("Running"));
+    QCOMPARE(item.title(), QStringLiteral("Deploy"));
+    QCOMPARE(item.description(), QStringLiteral("Running"));
+    QCOMPARE(item.titleLabel()->text(), QStringLiteral("Deploy"));
+
+    item.setTitle(QStringLiteral("Redeploy"));
+    item.setDescription(QString());
+    QCOMPARE(item.titleLabel()->text(), QStringLiteral("Redeploy"));
+    QCOMPARE(item.descriptionLabel()->isVisibleTo(&item), false);
+
+    ShadcnMarker marker;
+    QCOMPARE(marker.text(), QStringLiteral("Status"));
+    QCOMPARE(marker.variant(), QStringLiteral("default"));
+    QCOMPARE(ShadcnMarker::supportedVariants().size(), 4);
+
+    marker.setVariant(QStringLiteral("success"));
+    QCOMPARE(marker.variant(), QStringLiteral("success"));
+    QCOMPARE(marker.property("variant").toString(), QStringLiteral("success"));
+
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("unsupported variant value nope"));
+    marker.setVariant(QStringLiteral("nope"));
+    QCOMPARE(marker.variant(), QStringLiteral("success"));
+}
+
+void WidgetTest::bubbleSwitchesItsAlignment()
+{
+    ShadcnBubble bubble(QStringLiteral("Hello"));
+    QCOMPARE(bubble.text(), QStringLiteral("Hello"));
+    QCOMPARE(bubble.variant(), QStringLiteral("default"));
+    QCOMPARE(bubble.alignment(), QStringLiteral("start"));
+    QCOMPARE(bubble.rowLayout()->itemAt(0)->widget(), static_cast<QWidget*>(bubble.contentLabel()));
+
+    bubble.setAlignment(QStringLiteral("end"));
+    QCOMPARE(bubble.alignment(), QStringLiteral("end"));
+    QCOMPARE(bubble.rowLayout()->itemAt(0)->spacerItem() != nullptr, true);
+
+    bubble.setVariant(QStringLiteral("secondary"));
+    QCOMPARE(bubble.property("variant").toString(), QStringLiteral("secondary"));
+
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("unsupported alignment value middle"));
+    bubble.setAlignment(QStringLiteral("middle"));
+    QCOMPARE(bubble.alignment(), QStringLiteral("end"));
+}
+
+void WidgetTest::attachmentReportsItsRemoval()
+{
+    ShadcnAttachment attachment(nullptr, QStringLiteral("notes.md"), QStringLiteral("12 kB"));
+    QCOMPARE(attachment.name(), QStringLiteral("notes.md"));
+    QCOMPARE(attachment.detail(), QStringLiteral("12 kB"));
+    QCOMPARE(attachment.removeButton()->accessibleName(), QStringLiteral("Remove attachment"));
+
+    QSignalSpy spy(&attachment, &ShadcnAttachment::removed);
+    attachment.removeButton()->click();
+    QCOMPARE(spy.count(), 1);
+
+    attachment.setDetail(QString());
+    QCOMPARE(attachment.detailLabel()->isVisibleTo(&attachment), false);
+    attachment.setName(QStringLiteral("plan.md"));
+    QCOMPARE(attachment.nameLabel()->text(), QStringLiteral("plan.md"));
+}
+
+void WidgetTest::messagesScrollIntoTheirScroller()
+{
+    ShadcnMessageScroller scroller;
+    QCOMPARE(scroller.messages().size(), 0);
+
+    ShadcnMessage* first = scroller.addMessage(QStringLiteral("Ada"), QStringLiteral("Hi"));
+    QVERIFY(first != nullptr);
+    QCOMPARE(first->author(), QStringLiteral("Ada"));
+    QCOMPARE(first->content(), QStringLiteral("Hi"));
+    QCOMPARE(first->bubble()->text(), QStringLiteral("Hi"));
+
+    for (int index = 0; index < 20; ++index) {
+        scroller.addMessage(QStringLiteral("Lin"), QStringLiteral("Message %1").arg(index));
+    }
+    QCOMPARE(scroller.messages().size(), 21);
+    // The last entry in the layout stays the trailing stretch.
+    QVERIFY(scroller.contentLayout()->itemAt(scroller.contentLayout()->count() - 1)->spacerItem() != nullptr);
+
+    scroller.resize(240, 120);
+    scroller.show();
+    scroller.scrollToBottom();
+    QTRY_COMPARE(scroller.verticalScrollBar()->value(), scroller.verticalScrollBar()->maximum());
+}
+
+void WidgetTest::sidebarCollapsesToARail()
+{
+    ShadcnSidebar sidebar;
+    QCOMPARE(sidebar.side(), QStringLiteral("left"));
+    QCOMPARE(sidebar.isCollapsed(), false);
+    QCOMPARE(sidebar.minimumWidth(), 200);
+
+    auto* label = new ShadcnLabel(QStringLiteral("Home"), &sidebar);
+    sidebar.addWidget(label);
+
+    QSignalSpy spy(&sidebar, &ShadcnSidebar::collapsedChanged);
+    sidebar.setCollapsed(true);
+    QCOMPARE(sidebar.isCollapsed(), true);
+    QCOMPARE(sidebar.maximumWidth(), 48);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toBool(), true);
+
+    sidebar.setCollapsed(false);
+    QCOMPARE(sidebar.minimumWidth(), 200);
+
+    sidebar.setSide(QStringLiteral("right"));
+    QCOMPARE(sidebar.property("side").toString(), QStringLiteral("right"));
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("unsupported side value top"));
+    sidebar.setSide(QStringLiteral("top"));
+    QCOMPARE(sidebar.side(), QStringLiteral("right"));
+}
+
+void WidgetTest::dataTableExposesItsRows()
+{
+    ShadcnDataTable table;
+    QCOMPARE(table.rowCount(), 0);
+
+    table.setRows(QStringList({QStringLiteral("Name"), QStringLiteral("Role")}),
+                  QList<QStringList>({QStringList({QStringLiteral("Sam"), QStringLiteral("Designer")}),
+                                      QStringList({QStringLiteral("Ada"), QStringLiteral("Admin")})}));
+    QCOMPARE(table.rowCount(), 2);
+    QCOMPARE(table.columnCount(), 2);
+    QCOMPARE(table.headers(), QStringList({QStringLiteral("Name"), QStringLiteral("Role")}));
+    QCOMPARE(table.rowData(1), QStringList({QStringLiteral("Ada"), QStringLiteral("Admin")}));
+
+    QSignalSpy spy(&table, &ShadcnDataTable::rowActivated);
+    table.activateRow(0);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toInt(), 0);
+    QCOMPARE(table.selectionModel()->isRowSelected(0, QModelIndex()), true);
+
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("row 9 is outside the table"));
+    table.activateRow(9);
+    QCOMPARE(spy.count(), 0);
+}
+
+void WidgetTest::chartParsesItsValues()
+{
+    ShadcnChart chart;
+    QCOMPARE(chart.chartType(), QStringLiteral("line"));
+    QCOMPARE(ShadcnChart::supportedChartTypes().size(), 2);
+    QCOMPARE(chart.seriesCount(), 1);
+    QVERIFY(chart.grab().toImage().isNull() == false);
+
+    chart.setChartValues(QStringLiteral("12, 28, 18"));
+    QCOMPARE(chart.values().size(), 3);
+    QCOMPARE(chart.values().at(1), 28.0);
+
+    chart.setChartValues(QStringLiteral(" 12 , , 20 "));
+    QCOMPARE(chart.values(), QList<double>({12.0, 20.0}));
+
+    chart.addSeries(QStringLiteral("Last week"), {8.0, 20.0, 26.0});
+    QCOMPARE(chart.seriesCount(), 2);
+    QCOMPARE(chart.legendText(), QStringLiteral("Series 1  Last week"));
+
+    chart.setChartType(QStringLiteral("bar"));
+    QCOMPARE(chart.property("chartType").toString(), QStringLiteral("bar"));
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("unsupported chartType value pie"));
+    chart.setChartType(QStringLiteral("pie"));
+    QCOMPARE(chart.chartType(), QStringLiteral("bar"));
+
+    chart.resize(320, 200);
+    QVERIFY(!chart.grab().toImage().isNull());
+    chart.clearSeries();
+    QCOMPARE(chart.seriesCount(), 1);
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()
