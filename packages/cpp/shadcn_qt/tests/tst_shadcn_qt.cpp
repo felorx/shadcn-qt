@@ -5,6 +5,8 @@
 #include <QLabel>
 #include <QDate>
 #include <QVBoxLayout>
+#include <QListWidget>
+#include <QListWidgetItem>
 #include <QHeaderView>
 #include <QProgressBar>
 #include <QRegularExpression>
@@ -18,7 +20,11 @@
 #include "shadcn_qt/ShadcnCarousel.h"
 #include "shadcn_qt/ShadcnCombobox.h"
 #include "shadcn_qt/ShadcnCollapsible.h"
+#include "shadcn_qt/ShadcnCommand.h"
 #include "shadcn_qt/ShadcnContextMenu.h"
+#include "shadcn_qt/ShadcnHoverCard.h"
+#include "shadcn_qt/ShadcnNavigationMenu.h"
+#include "shadcn_qt/ShadcnSonner.h"
 #include "shadcn_qt/ShadcnDropdownMenu.h"
 #include "shadcn_qt/ShadcnMenubar.h"
 #include "shadcn_qt/ShadcnToast.h"
@@ -114,6 +120,10 @@ private slots:
     void contextMenuAttachesToAWidget();
     void menubarGroupsItsMenus();
     void toastCarriesItsVariantAndCloses();
+    void sonnerStacksItsToasts();
+    void hoverCardAttachesToItsAnchor();
+    void navigationMenuReportsItsChoice();
+    void commandFiltersAndActivates();
     void accordionKeepsOneSectionOpen();
     void radioGroupReportsTheSelectedValue();
     void fieldShowsRequiredMarkerAndError();
@@ -167,6 +177,10 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnContextMenu contextMenu;
     const ShadcnMenubar menubar;
     const ShadcnToast toast;
+    const ShadcnSonner sonner;
+    const ShadcnHoverCard hoverCard;
+    const ShadcnNavigationMenu navigationMenu;
+    const ShadcnCommand command;
     const ShadcnAccordion accordion;
     const ShadcnRadioGroup radioGroup;
     const ShadcnField field;
@@ -236,6 +250,10 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(componentOf(contextMenu), QStringLiteral("context-menu"));
     QCOMPARE(componentOf(menubar), QStringLiteral("menubar"));
     QCOMPARE(componentOf(toast), QStringLiteral("toast"));
+    QCOMPARE(componentOf(sonner), QStringLiteral("sonner"));
+    QCOMPARE(componentOf(hoverCard), QStringLiteral("hover-card"));
+    QCOMPARE(componentOf(navigationMenu), QStringLiteral("navigation-menu"));
+    QCOMPARE(componentOf(command), QStringLiteral("command"));
     QCOMPARE(componentOf(combobox), QStringLiteral("combobox"));
     QCOMPARE(componentOf(inputOtp), QStringLiteral("input-otp"));
     QCOMPARE(componentOf(carousel), QStringLiteral("carousel"));
@@ -1156,6 +1174,108 @@ void WidgetTest::toastCarriesItsVariantAndCloses()
     QTRY_COMPARE(spy.count(), 1);
     QCOMPARE(toast.isVisible(), false);
     QCOMPARE(toast.isClosing(), true);
+}
+
+void WidgetTest::sonnerStacksItsToasts()
+{
+    ShadcnSonner sonner;
+    QCOMPARE(sonner.contentLayout()->count(), 1); // the trailing stretch
+
+    ShadcnToast* first = sonner.toast(QStringLiteral("Saved"), QStringLiteral("All good"), QStringLiteral("success"), 0);
+    QVERIFY(first != nullptr);
+    QCOMPARE(first->variant(), QStringLiteral("success"));
+    QCOMPARE(sonner.findChildren<ShadcnToast*>().size(), 1);
+    QCOMPARE(sonner.contentLayout()->count(), 2);
+
+    ShadcnToast* second = sonner.toast(QStringLiteral("Failed"), QString(), QStringLiteral("destructive"), 0);
+    QCOMPARE(sonner.findChildren<ShadcnToast*>().size(), 2);
+    QCOMPARE(sonner.contentLayout()->count(), 3);
+    QVERIFY(second != first);
+
+    QSignalSpy spy(second, &ShadcnToast::closed);
+    second->closeToast();
+    QTRY_COMPARE(spy.count(), 1);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(sonner.findChildren<ShadcnToast*>().size(), 1);
+}
+
+void WidgetTest::hoverCardAttachesToItsAnchor()
+{
+    QWidget host;
+    host.resize(160, 40);
+    ShadcnHoverCard card;
+    QCOMPARE(card.anchor(), nullptr);
+
+    card.attachTo(&host);
+    QCOMPARE(card.anchor(), &host);
+
+    QWidget other;
+    card.attachTo(&other);
+    QCOMPARE(card.anchor(), &other);
+
+    card.showAt(&other);
+    // The popup can be nudged by a couple of pixels to stay on screen, so the
+    // placement is compared with a small tolerance.
+    const QPoint expected = card.positionFor(&other);
+    const QPoint actual = card.pos();
+    QVERIFY((expected - actual).manhattanLength() <= 8);
+    QVERIFY(card.isVisible());
+    card.hide();
+}
+
+void WidgetTest::navigationMenuReportsItsChoice()
+{
+    ShadcnNavigationMenu menu;
+    QSignalSpy spy(&menu, &ShadcnNavigationMenu::activated);
+
+    ShadcnPushButton* first = menu.addItem(QStringLiteral("Overview"));
+    QVERIFY(first != nullptr);
+    QCOMPARE(first->variant(), QStringLiteral("ghost"));
+    QCOMPARE(first->shadcnSize(), QStringLiteral("sm"));
+    menu.addItem(QStringLiteral("Settings"), QStringLiteral("settings"));
+    QCOMPARE(menu.items().size(), 2);
+
+    first->click();
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toString(), QStringLiteral("Overview"));
+
+    menu.items().at(1)->click();
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toString(), QStringLiteral("settings"));
+}
+
+void WidgetTest::commandFiltersAndActivates()
+{
+    ShadcnCommand command;
+    QCOMPARE(command.searchInput()->accessibleName(), QStringLiteral("Command search"));
+    QCOMPARE(command.listWidget()->accessibleName(), QStringLiteral("Command results"));
+    QCOMPARE(command.accessibleName(), QStringLiteral("Command menu"));
+
+    command.setItems(QStringList({QStringLiteral("Copy"), QStringLiteral("Paste")}));
+    command.addItem(QStringLiteral("Delete selection"), QStringLiteral("delete"));
+    QCOMPARE(command.listWidget()->count(), 3);
+
+    QSignalSpy spy(&command, &ShadcnCommand::selected);
+    command.searchInput()->setText(QStringLiteral("pa"));
+    QCOMPARE(command.listWidget()->item(0)->isHidden(), true);
+    QCOMPARE(command.listWidget()->item(1)->isHidden(), false);
+    QCOMPARE(command.firstVisibleItem()->text(), QStringLiteral("Paste"));
+    QCOMPARE(command.lastVisibleItem()->text(), QStringLiteral("Paste"));
+
+    command.activate(command.firstVisibleItem());
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toString(), QStringLiteral("Paste"));
+
+    command.searchInput()->clear();
+    command.activate(command.lastVisibleItem());
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toString(), QStringLiteral("delete"));
+
+    // Return in the search box activates the first visible result.
+    command.searchInput()->setText(QStringLiteral("co"));
+    QTest::keyClick(command.searchInput(), Qt::Key_Return);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toString(), QStringLiteral("Copy"));
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()
