@@ -169,3 +169,51 @@ def test_chart_multi_series_shifts_the_plot_and_renders(runtime, settle):
     bar.addSeries("Compare", "3, 2, 1")
     bar.set_hovered_index(1)
     assert not bar.grab().isNull()
+
+
+def test_data_table_sorts_and_sizes_columns(runtime):
+    from shadcn_qt.widgets import DataTable
+
+    table = DataTable()
+    table.setRows(["Name", "Role"], [["Lin", "Designer"], ["Ada", "Admin"]])
+
+    table.sort_by("Name")
+    first = table._proxy_model.index(0, 0).data()
+    assert first == "Ada"
+    table.sort_by("Role", ascending=False)
+    assert table._proxy_model.index(0, 1).data() == "Designer"
+
+    table.setColumnWidths({"Name": 180, 1: 90})
+    widths = table.columnWidths()
+    assert widths["Name"] == 180
+    assert widths["Role"] == 90
+
+    with pytest.raises(KeyError):
+        table.setColumnWidths({"Missing": 10})
+    with pytest.raises(KeyError):
+        table.sort_by("Missing")
+
+
+def test_data_table_editing_reports_cell_changes(runtime):
+    from shadcn_qt.widgets import DataTable
+
+    table = DataTable()
+    table.setRows(["Name"], [["Sam"]])
+    assert table.is_editable() is False
+    assert not table._source_model.item(0, 0).isEditable()
+
+    changes = []
+    table.cellEdited.connect(lambda row, column, text: changes.append((row, column, text)))
+
+    table.set_editable(True)
+    assert table._source_model.item(0, 0).isEditable()
+    table._source_model.item(0, 0).setText("Ada")
+    assert changes == [(0, 0, "Ada")]
+
+    table.setRows(["Name"], [["Sam"]])
+    assert changes == [(0, 0, "Ada")]
+    assert table._source_model.item(0, 0).isEditable()
+
+    table.set_editable(False)
+    assert not table._source_model.item(0, 0).isEditable()
+    assert table._source_model.item(0, 0).flags() is not None

@@ -61,6 +61,9 @@ All notable changes to shadcn-qt Core are documented here. The project follows
 - `DataTable` gained `rowActivated(row)`, `activateRow()`, `headers()`, and
   `rowData()`, and paints an empty state that distinguishes `No rows` from
   `No matching rows`.
+- `DataTable` gained `set_editable()`, the `cellEdited(row, column, text)`
+  signal, `sort_by()`, and `columnWidths()`/`setColumnWidths()`, so a table can
+  be edited and laid out without reaching into its models.
 - Added `packages/python/tests/test_data_display.py` and the
   `Chart and DataTable` guide page.
 

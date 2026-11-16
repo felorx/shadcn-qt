@@ -9,7 +9,7 @@ Last verified: 2026-11-16.
 | Python binding selection | Complete foundation | Lazy single-binding loader for PySide6, PyQt6, PySide2, and PyQt5; strict environment override that accepts any letter case |
 | Python component catalog | 66 available | Qt-native mappings cover every named entry in the current shadcn/ui component index, plus Qt-specific conveniences such as `RadioButton`, `TextArea`, and the Chrome-style `TabPane` |
 | Composite behavior | Available | Accordion, Collapsible, Carousel, dialogs/sheets/drawers, popovers, menus, command filtering, pagination, OTP, data tables, toast stacking, and message scrolling |
-| Chart and table depth | Available | `Chart` paints axis ticks, grid lines, a hover readout, and an empty state; `DataTable` exposes `rowActivated`, `rowData`, and `headers` and paints empty/filtered states |
+| Chart and table depth | Available | `Chart` paints axis ticks, grid lines, a hover readout, several named series with a legend, and an empty state; `DataTable` exposes `rowActivated`, `rowData`, `headers`, editable cells with `cellEdited`, `sort_by`, and `columnWidths`, and paints empty/filtered states |
 | Designer Property Editor | Available | Custom Qt properties include variants, sizes, validation, expansion, side, direction, chart type/data, typography level, and inherited Qt properties |
 | Designer Widget Box | Available | Registration catalog, container metadata, DOM XML, and `shadcn-qt-designer` launcher |
 | `.ui` runtime loading | Available | Unified `load_ui()` path for PyQt `uic` and PySide `QUiLoader` |

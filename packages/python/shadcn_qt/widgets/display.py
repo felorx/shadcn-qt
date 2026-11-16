@@ -334,6 +334,7 @@ class Table(QtWidgets.QTableWidget):
 
 class DataTable(QtWidgets.QTableView):
     rowActivated = _qt.qt_signal(int)
+    cellEdited = _qt.qt_signal(int, int, str)
 
     def __init__(self, parent: Optional[Any] = None) -> None:
         super().__init__(parent)
@@ -348,23 +349,91 @@ class DataTable(QtWidgets.QTableView):
         self.verticalHeader().setVisible(False)
         self.verticalHeader().setDefaultSectionSize(40)
         self.horizontalHeader().setFixedHeight(40)
+        self._editable = False
+        self._suspend_edits = False
         self.doubleClicked.connect(self._on_double_clicked)
+        self._source_model.itemChanged.connect(self._on_item_changed)
 
     def setRows(self, headers: Sequence[str], rows: Iterable[Sequence[Any]]) -> None:
-        self._source_model.clear()
-        header_labels = list(headers)
-        self._source_model.setHorizontalHeaderLabels(header_labels)
-        row_count = 0
-        for row in rows:
-            self._source_model.appendRow(
-                [QtGui.QStandardItem(str(value)) for value in row]
-            )
-            row_count += 1
-        self.resizeColumnsToContents()
+        self._suspend_edits = True
+        try:
+            self._source_model.clear()
+            header_labels = list(headers)
+            self._source_model.setHorizontalHeaderLabels(header_labels)
+            row_count = 0
+            for row in rows:
+                items = []
+                for value in row:
+                    item = QtGui.QStandardItem(str(value))
+                    item.setEditable(self._editable)
+                    items.append(item)
+                self._source_model.appendRow(items)
+                row_count += 1
+            self.resizeColumnsToContents()
+        finally:
+            self._suspend_edits = False
         self.setAccessibleDescription(
             f"{row_count} rows, {len(header_labels)} columns"
         )
         self.viewport().update()
+
+    def set_editable(self, editable: bool) -> None:
+        """Allow in-place editing of every cell."""
+        self._editable = bool(editable)
+        editable_flag = _item_flag("ItemIsEditable")
+        self._suspend_edits = True
+        try:
+            for row in range(self._source_model.rowCount()):
+                for column in range(self._source_model.columnCount()):
+                    item = self._source_model.item(row, column)
+                    if item is None:
+                        continue
+                    item.setEditable(self._editable)
+                    if not self._editable:
+                        item.setFlags(item.flags() & ~editable_flag)
+        finally:
+            self._suspend_edits = False
+
+    def is_editable(self) -> bool:
+        return self._editable
+
+    def columnWidths(self) -> dict[str, int]:
+        """Return the current column widths keyed by header label."""
+        return {
+            label: self.columnWidth(column) for column, label in enumerate(self.headers())
+        }
+
+    def setColumnWidths(self, widths: Any) -> None:
+        """Apply widths given as ``{header: px}`` or ``{column index: px}``."""
+        for key, width in dict(widths).items():
+            column = self._column_index(key)
+            if column < 0:
+                raise KeyError(f"unknown column {key!r}")
+            self.setColumnWidth(column, int(width))
+
+    def sort_by(self, key: Any, ascending: bool = True) -> None:
+        """Sort by a header label or column index, ascending by default."""
+        column = self._column_index(key)
+        if column < 0:
+            raise KeyError(f"unknown column {key!r}")
+        order = _qt.qt_enum(
+            QtCore.Qt, "AscendingOrder" if ascending else "DescendingOrder", "SortOrder"
+        )
+        self.sortByColumn(column, order)
+
+    def _column_index(self, key: Any) -> int:
+        if isinstance(key, int) and not isinstance(key, bool):
+            return key if 0 <= key < self._source_model.columnCount() else -1
+        labels = self.headers()
+        try:
+            return labels.index(str(key))
+        except ValueError:
+            return -1
+
+    def _on_item_changed(self, item: Any) -> None:
+        if self._suspend_edits:
+            return
+        self.cellEdited.emit(item.row(), item.column(), item.text())
 
     def setFilterText(self, text: str) -> None:
         self._proxy_model.setFilterFixedString(text)
@@ -402,8 +471,12 @@ class DataTable(QtWidgets.QTableView):
 
     def _on_double_clicked(self, index: Any) -> None:
         source = self._proxy_model.mapToSource(index)
-        if source.isValid():
-            self.rowActivated.emit(source.row())
+        if not source.isValid():
+            return
+        item = self._source_model.item(source.row(), source.column())
+        if item is not None and item.isEditable():
+            return
+        self.rowActivated.emit(source.row())
 
     def paintEvent(self, event: Any) -> None:
         super().paintEvent(event)
@@ -418,6 +491,13 @@ class DataTable(QtWidgets.QTableView):
 def _qt_orientation_horizontal() -> Any:
     value = getattr(QtCore.Qt, "Horizontal", None)
     return value if value is not None else QtCore.Qt.Orientation.Horizontal
+
+
+def _item_flag(name: str) -> Any:
+    value = getattr(QtCore.Qt, name, None)
+    if value is not None:
+        return value
+    return getattr(QtCore.Qt.ItemFlag, name)
 
 
 def _style_state(name: str) -> Any:

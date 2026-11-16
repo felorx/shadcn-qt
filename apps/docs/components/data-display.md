@@ -61,8 +61,10 @@ table.activateRow(0)
 
 | Behaviour | Detail |
 |---|---|
-| Sorting | Clicking a header sorts through `QSortFilterProxyModel` |
+| Sorting | Click a header, or call `sort_by("Name", ascending=False)`, through `QSortFilterProxyModel` |
 | Filtering | `setFilterText("lin")` narrows the proxy model |
+| Editing | `set_editable(True)` makes cells editable and `cellEdited(row, column, text)` reports the change |
+| Column widths | `columnWidths()` and `setColumnWidths({...})` accept header labels or column indexes |
 | Activation | Double-clicking a row, or calling `activateRow(row)`, emits `rowActivated(row)` |
 | Row access | `headers()`, `rowData(row)`, and `accessibleDescription()` report shape |
 | Empty state | `No rows`, or `No matching rows` when the filter hides everything |
@@ -70,9 +72,12 @@ table.activateRow(0)
 Row indexes in `rowData()` and `rowActivated` are source-model indexes, so they
 stay stable while the visible order changes through sorting and filtering.
 
+Double-clicking an editable cell starts an edit instead of emitting
+`rowActivated`, so the two interactions never fire together.
+
 ## What is still open
 
-Editable cells, column resizing helpers, high-volume or virtualised data
-adapters, and a full charting API (axes with scales, stacked series, zoom) are
+Virtualised data adapters, a delegate-based cell editor (for example a combo box
+column), and a full charting API (axes with scales, stacked series, zoom) are
 deliberately out of scope for Core; see the remaining hardening work in
 `docs/STATUS.md`.

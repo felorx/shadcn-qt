@@ -36,33 +36,6 @@ def gallery_runtime():
     )
 
 
-@pytest.fixture(autouse=True)
-def gallery_windows_are_disposed(gallery_runtime):
-    """Destroy windows each test opened before the next test runs.
-
-    A gallery window owns a preview for every catalog entry, and every theme
-    switch repolishes the whole application stylesheet. Letting the windows of
-    earlier tests linger keeps thousands of widgets alive through that repolish,
-    which makes Qt 6 flaky enough to crash on some platforms.
-    """
-
-    from shadcn_qt._qt import QtCore
-
-    app, _ = gallery_runtime
-    before = {id(widget) for widget in app.topLevelWidgets()}
-    yield
-    for widget in tuple(app.topLevelWidgets()):
-        if id(widget) in before:
-            continue
-        widget.close()
-        widget.deleteLater()
-    QtCore.QCoreApplication.sendPostedEvents(
-        None,
-        QtCore.QEvent.Type.DeferredDelete,
-    )
-    app.processEvents()
-
-
 def test_gallery_covers_public_widget_catalog(gallery_runtime):
     _, gallery = gallery_runtime
     from shadcn_qt import widgets
