@@ -3,6 +3,8 @@
 #include <QApplication>
 #include <QGraphicsOpacityEffect>
 #include <QLabel>
+#include <QDate>
+#include <QHeaderView>
 #include <QProgressBar>
 #include <QRegularExpression>
 
@@ -12,21 +14,26 @@
 #include "shadcn_qt/ShadcnButtonGroup.h"
 #include "shadcn_qt/ShadcnCard.h"
 #include "shadcn_qt/ShadcnCheckbox.h"
+#include "shadcn_qt/ShadcnDatePicker.h"
 #include "shadcn_qt/ShadcnEmpty.h"
 #include "shadcn_qt/ShadcnInput.h"
 #include "shadcn_qt/ShadcnInputGroup.h"
 #include "shadcn_qt/ShadcnKbd.h"
+#include "shadcn_qt/ShadcnNativeSelect.h"
 #include "shadcn_qt/ShadcnLabel.h"
 #include "shadcn_qt/ShadcnPagination.h"
 #include "shadcn_qt/ShadcnProgress.h"
 #include "shadcn_qt/ShadcnPushButton.h"
 #include "shadcn_qt/ShadcnRadioButton.h"
+#include "shadcn_qt/ShadcnResizable.h"
+#include "shadcn_qt/ShadcnScrollArea.h"
 #include "shadcn_qt/ShadcnSelect.h"
 #include "shadcn_qt/ShadcnSlider.h"
 #include "shadcn_qt/ShadcnSeparator.h"
 #include "shadcn_qt/ShadcnSkeleton.h"
 #include "shadcn_qt/ShadcnTabPane.h"
 #include "shadcn_qt/ShadcnTabs.h"
+#include "shadcn_qt/ShadcnTable.h"
 #include "shadcn_qt/ShadcnTextArea.h"
 #include "shadcn_qt/ShadcnToggle.h"
 #include "shadcn_qt/ShadcnToggleGroup.h"
@@ -70,6 +77,8 @@ private slots:
     void breadcrumbEmitsTheClickedValue();
     void paginationClampsToItsRange();
     void kbdAndEmptyCarryTheirDefaults();
+    void tableAndScrollAreaUseTheirChrome();
+    void nativeSelectAndDatePickerKeepTheirHeight();
     void themeLoadsTheGeneratedStylesheet();
 };
 
@@ -96,6 +105,11 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnPagination pagination;
     const ShadcnKbd kbd;
     const ShadcnEmpty empty;
+    const ShadcnTable table;
+    const ShadcnScrollArea scrollArea;
+    const ShadcnResizable resizable;
+    const ShadcnNativeSelect nativeSelect;
+    const ShadcnDatePicker datePicker;
 
     QCOMPARE(componentOf(label), QStringLiteral("label"));
     QCOMPARE(componentOf(badge), QStringLiteral("badge"));
@@ -142,6 +156,11 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(componentOf(pagination), QStringLiteral("pagination"));
     QCOMPARE(componentOf(kbd), QStringLiteral("kbd"));
     QCOMPARE(componentOf(empty), QStringLiteral("empty"));
+    QCOMPARE(componentOf(table), QStringLiteral("table"));
+    QCOMPARE(componentOf(scrollArea), QStringLiteral("scroll-area"));
+    QCOMPARE(componentOf(resizable), QStringLiteral("resizable"));
+    QCOMPARE(componentOf(nativeSelect), QStringLiteral("native-select"));
+    QCOMPARE(componentOf(datePicker), QStringLiteral("date-picker"));
 }
 
 void WidgetTest::labelKeepsKnownVariant()
@@ -500,6 +519,47 @@ void WidgetTest::kbdAndEmptyCarryTheirDefaults()
     QCOMPARE(action->parentWidget()->parentWidget(), &empty);
     empty.setDescription(QStringLiteral("Add the first row."));
     QCOMPARE(empty.description(), QStringLiteral("Add the first row."));
+}
+
+void WidgetTest::tableAndScrollAreaUseTheirChrome()
+{
+    ShadcnTable table;
+    QCOMPARE(table.showGrid(), false);
+    QCOMPARE(table.alternatingRowColors(), false);
+    QVERIFY(!table.verticalHeader()->isVisible());
+    QCOMPARE(table.verticalHeader()->defaultSectionSize(), 40);
+    QCOMPARE(table.horizontalHeader()->height(), 40);
+    table.setRowCount(2);
+    table.setColumnCount(2);
+    table.setItem(0, 0, new QTableWidgetItem(QStringLiteral("Sam")));
+    QCOMPARE(table.item(0, 0)->text(), QStringLiteral("Sam"));
+
+    ShadcnScrollArea area;
+    QVERIFY(area.widgetResizable());
+    QCOMPARE(area.frameShape(), QFrame::NoFrame);
+
+    ShadcnResizable splitter;
+    QCOMPARE(splitter.orientation(), Qt::Horizontal);
+    QCOMPARE(splitter.childrenCollapsible(), false);
+    splitter.addWidget(new QWidget);
+    splitter.addWidget(new QWidget);
+    QCOMPARE(splitter.count(), 2);
+}
+
+void WidgetTest::nativeSelectAndDatePickerKeepTheirHeight()
+{
+    ShadcnNativeSelect select;
+    QCOMPARE(select.height(), 36);
+    select.addItems({QStringLiteral("Day"), QStringLiteral("Week")});
+    QCOMPARE(select.count(), 2);
+    QCOMPARE(select.currentText(), QStringLiteral("Day"));
+
+    ShadcnDatePicker picker;
+    QVERIFY(picker.calendarPopup());
+    QCOMPARE(picker.height(), 36);
+    QCOMPARE(picker.date(), QDate::currentDate());
+    picker.setDate(QDate(2026, 8, 15));
+    QCOMPARE(picker.date(), QDate(2026, 8, 15));
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()

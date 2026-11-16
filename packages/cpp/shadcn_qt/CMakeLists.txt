@@ -34,6 +34,11 @@ add_library(ShadcnQt STATIC
   src/ShadcnEmpty.cpp
   src/ShadcnBreadcrumb.cpp
   src/ShadcnPagination.cpp
+  src/ShadcnTable.cpp
+  src/ShadcnScrollArea.cpp
+  src/ShadcnResizable.cpp
+  src/ShadcnNativeSelect.cpp
+  src/ShadcnDatePicker.cpp
   src/ShadcnTabPane.cpp
   include/shadcn_qt/ShadcnPushButton.h
   include/shadcn_qt/ShadcnCard.h
@@ -58,6 +63,11 @@ add_library(ShadcnQt STATIC
   include/shadcn_qt/ShadcnEmpty.h
   include/shadcn_qt/ShadcnBreadcrumb.h
   include/shadcn_qt/ShadcnPagination.h
+  include/shadcn_qt/ShadcnTable.h
+  include/shadcn_qt/ShadcnScrollArea.h
+  include/shadcn_qt/ShadcnResizable.h
+  include/shadcn_qt/ShadcnNativeSelect.h
+  include/shadcn_qt/ShadcnDatePicker.h
   include/shadcn_qt/ShadcnTabPane.h
   shadcn_qt.qrc
 )
