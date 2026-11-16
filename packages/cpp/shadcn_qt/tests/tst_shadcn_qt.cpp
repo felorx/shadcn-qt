@@ -9,6 +9,7 @@
 #include <QRegularExpression>
 
 #include "shadcn_qt/ShadcnAlert.h"
+#include "shadcn_qt/ShadcnAvatar.h"
 #include "shadcn_qt/ShadcnBadge.h"
 #include "shadcn_qt/ShadcnBreadcrumb.h"
 #include "shadcn_qt/ShadcnButtonGroup.h"
@@ -33,6 +34,7 @@
 #include "shadcn_qt/ShadcnSkeleton.h"
 #include "shadcn_qt/ShadcnTabPane.h"
 #include "shadcn_qt/ShadcnTabs.h"
+#include "shadcn_qt/ShadcnSwitch.h"
 #include "shadcn_qt/ShadcnTable.h"
 #include "shadcn_qt/ShadcnTextArea.h"
 #include "shadcn_qt/ShadcnToggle.h"
@@ -79,6 +81,8 @@ private slots:
     void kbdAndEmptyCarryTheirDefaults();
     void tableAndScrollAreaUseTheirChrome();
     void nativeSelectAndDatePickerKeepTheirHeight();
+    void switchAnimatesItsThumb();
+    void avatarFallsBackToItsInitials();
     void themeLoadsTheGeneratedStylesheet();
 };
 
@@ -110,6 +114,8 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnResizable resizable;
     const ShadcnNativeSelect nativeSelect;
     const ShadcnDatePicker datePicker;
+    const ShadcnSwitch toggleSwitch;
+    const ShadcnAvatar avatar;
 
     QCOMPARE(componentOf(label), QStringLiteral("label"));
     QCOMPARE(componentOf(badge), QStringLiteral("badge"));
@@ -161,6 +167,8 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(componentOf(resizable), QStringLiteral("resizable"));
     QCOMPARE(componentOf(nativeSelect), QStringLiteral("native-select"));
     QCOMPARE(componentOf(datePicker), QStringLiteral("date-picker"));
+    QCOMPARE(componentOf(toggleSwitch), QStringLiteral("switch"));
+    QCOMPARE(componentOf(avatar), QStringLiteral("avatar"));
 }
 
 void WidgetTest::labelKeepsKnownVariant()
@@ -560,6 +568,55 @@ void WidgetTest::nativeSelectAndDatePickerKeepTheirHeight()
     QCOMPARE(picker.date(), QDate::currentDate());
     picker.setDate(QDate(2026, 8, 15));
     QCOMPARE(picker.date(), QDate(2026, 8, 15));
+}
+
+void WidgetTest::switchAnimatesItsThumb()
+{
+    ShadcnSwitch toggle(QStringLiteral("Airplane mode"));
+    QCOMPARE(toggle.isChecked(), false);
+    QVERIFY(toggle.sizeHint().width() > 36);
+
+    QSignalSpy spy(&toggle, &QCheckBox::toggled);
+    toggle.setChecked(true);
+    QCOMPARE(spy.count(), 1);
+    QVERIFY(toggle.isChecked());
+
+    // The thumb animates, so a repaint straight after the toggle must not throw
+    // and must still produce pixels.
+    const QImage image = toggle.grab().toImage();
+    QVERIFY(!image.isNull());
+    QVERIFY(toggle.isChecked());
+}
+
+void WidgetTest::avatarFallsBackToItsInitials()
+{
+    ShadcnAvatar avatar(QStringLiteral("LJ"));
+    QCOMPARE(avatar.fallback(), QStringLiteral("LJ"));
+    QCOMPARE(avatar.avatarSize(), 40);
+    QCOMPARE(avatar.size(), QSize(40, 40));
+    QCOMPARE(avatar.text(), QStringLiteral("LJ"));
+
+    avatar.setAvatarSize(64);
+    QCOMPARE(avatar.size(), QSize(64, 64));
+    avatar.setAvatarSize(4);
+    QCOMPARE(avatar.avatarSize(), 16);
+
+    // A missing file keeps the initials and reports the failure.
+    QCOMPARE(avatar.setImage(QStringLiteral("missing-avatar.png")), false);
+    QCOMPARE(avatar.text(), QStringLiteral("LJ"));
+
+    // Feed a pixmap directly: the sandboxed Qt build ships no image plugins, so
+    // a file round trip would test the plugin loader instead of the widget.
+    QImage source(8, 8, QImage::Format_ARGB32);
+    source.fill(QColor(24, 24, 27));
+    QCOMPARE(avatar.setImage(QPixmap::fromImage(source)), true);
+    QVERIFY(avatar.text().isEmpty());
+    QCOMPARE(avatar.setImage(QPixmap()), false);
+    QCOMPARE(avatar.text(), QStringLiteral("LJ"));
+
+    avatar.setFallback(QStringLiteral("QQ"));
+    QCOMPARE(avatar.fallback(), QStringLiteral("QQ"));
+    QVERIFY(!avatar.grab().toImage().isNull());
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()
