@@ -18,6 +18,10 @@
 #include "shadcn_qt/ShadcnCarousel.h"
 #include "shadcn_qt/ShadcnCombobox.h"
 #include "shadcn_qt/ShadcnCollapsible.h"
+#include "shadcn_qt/ShadcnContextMenu.h"
+#include "shadcn_qt/ShadcnDropdownMenu.h"
+#include "shadcn_qt/ShadcnMenubar.h"
+#include "shadcn_qt/ShadcnToast.h"
 #include "shadcn_qt/ShadcnField.h"
 #include "shadcn_qt/ShadcnInputOTP.h"
 #include "shadcn_qt/ShadcnPopover.h"
@@ -106,6 +110,10 @@ private slots:
     void aspectRatioDerivesHeightFromWidth();
     void directionFlipsTheLayout();
     void collapsibleTogglesItsContent();
+    void dropdownMenuCollectsItsActions();
+    void contextMenuAttachesToAWidget();
+    void menubarGroupsItsMenus();
+    void toastCarriesItsVariantAndCloses();
     void accordionKeepsOneSectionOpen();
     void radioGroupReportsTheSelectedValue();
     void fieldShowsRequiredMarkerAndError();
@@ -155,6 +163,10 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnAspectRatio aspectRatio;
     const ShadcnDirection direction;
     const ShadcnCollapsible collapsible;
+    const ShadcnDropdownMenu dropdownMenu;
+    const ShadcnContextMenu contextMenu;
+    const ShadcnMenubar menubar;
+    const ShadcnToast toast;
     const ShadcnAccordion accordion;
     const ShadcnRadioGroup radioGroup;
     const ShadcnField field;
@@ -220,6 +232,10 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(componentOf(aspectRatio), QStringLiteral("aspect-ratio"));
     QCOMPARE(componentOf(direction), QStringLiteral("direction"));
     QCOMPARE(componentOf(collapsible), QStringLiteral("collapsible"));
+    QCOMPARE(componentOf(dropdownMenu), QStringLiteral("dropdown-menu"));
+    QCOMPARE(componentOf(contextMenu), QStringLiteral("context-menu"));
+    QCOMPARE(componentOf(menubar), QStringLiteral("menubar"));
+    QCOMPARE(componentOf(toast), QStringLiteral("toast"));
     QCOMPARE(componentOf(combobox), QStringLiteral("combobox"));
     QCOMPARE(componentOf(inputOtp), QStringLiteral("input-otp"));
     QCOMPARE(componentOf(carousel), QStringLiteral("carousel"));
@@ -1062,6 +1078,84 @@ void WidgetTest::typographyCoversItsLevels()
 
     typography.setLevel(QStringLiteral("poster"));
     QCOMPARE(typography.level(), QStringLiteral("h1"));
+}
+
+void WidgetTest::dropdownMenuCollectsItsActions()
+{
+    ShadcnDropdownMenu menu;
+    QCOMPARE(menu.title(), QStringLiteral("Menu"));
+    QVERIFY(menu.actions().isEmpty());
+
+    QAction* first = menu.addItem(QStringLiteral("Rename"));
+    QSignalSpy spy(&menu, &QMenu::triggered);
+    menu.addItem(QStringLiteral("Delete"));
+    QCOMPARE(menu.actions().size(), 2);
+    QCOMPARE(menu.actions().at(0)->text(), QStringLiteral("Rename"));
+
+    first->trigger();
+    QCOMPARE(spy.count(), 1);
+
+    QWidget anchor;
+    anchor.resize(120, 40);
+    const QPoint expected = anchor.mapToGlobal(QPoint(0, anchor.height()));
+    QCOMPARE(menu.positionFor(&anchor), expected);
+}
+
+void WidgetTest::contextMenuAttachesToAWidget()
+{
+    QWidget host;
+    ShadcnContextMenu menu;
+    QCOMPARE(menu.title(), QStringLiteral("Context menu"));
+
+    menu.attachTo(&host);
+    QCOMPARE(host.contextMenuPolicy(), Qt::CustomContextMenu);
+    menu.addItem(QStringLiteral("Copy"));
+
+    const QPoint local(4, 6);
+    QCOMPARE(menu.positionFor(&host, local), host.mapToGlobal(local));
+}
+
+void WidgetTest::menubarGroupsItsMenus()
+{
+    ShadcnMenubar bar;
+    QMenu* file = bar.addMenu(QStringLiteral("File"));
+    QVERIFY(file != nullptr);
+    QCOMPARE(file->property("shadcn_qt_component").toString(), QStringLiteral("dropdown-menu"));
+    QCOMPARE(bar.actions().size(), 1);
+
+    QAction* saved = bar.addItem(QStringLiteral("File"), QStringLiteral("Save"));
+    QVERIFY(saved != nullptr);
+    QCOMPARE(file->actions().size(), 1);
+    QCOMPARE(file->actions().at(0)->text(), QStringLiteral("Save"));
+    QCOMPARE(bar.actions().size(), 1);
+}
+
+void WidgetTest::toastCarriesItsVariantAndCloses()
+{
+    ShadcnToast toast(nullptr, QStringLiteral("Saved"), QStringLiteral("All good"), 0);
+    QCOMPARE(toast.title(), QStringLiteral("Saved"));
+    QCOMPARE(toast.description(), QStringLiteral("All good"));
+    QCOMPARE(toast.variant(), QStringLiteral("default"));
+    QCOMPARE(toast.durationMs(), 0);
+    QVERIFY(toast.minimumWidth() >= 320);
+    QCOMPARE(toast.closeButton()->accessibleName(), QStringLiteral("Close"));
+    QCOMPARE(ShadcnToast::supportedVariants().size(), 4);
+
+    toast.setVariant(QStringLiteral("nope"));
+    QCOMPARE(toast.variant(), QStringLiteral("default"));
+
+    toast.setVariant(QStringLiteral("success"));
+    QCOMPARE(toast.property("variant").toString(), QStringLiteral("success"));
+
+    toast.setDescription(QString());
+    QCOMPARE(toast.descriptionLabel()->isVisibleTo(&toast), false);
+
+    QSignalSpy spy(&toast, &ShadcnToast::closed);
+    toast.show();
+    toast.closeToast();
+    QTRY_COMPARE(spy.count(), 1);
+    QCOMPARE(toast.isVisible(), false);
+    QCOMPARE(toast.isClosing(), true);
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()

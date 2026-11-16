@@ -45,6 +45,10 @@ add_library(ShadcnQt STATIC
   src/ShadcnAspectRatio.cpp
   src/ShadcnDirection.cpp
   src/ShadcnCollapsible.cpp
+  src/ShadcnDropdownMenu.cpp
+  src/ShadcnContextMenu.cpp
+  src/ShadcnMenubar.cpp
+  src/ShadcnToast.cpp
   src/ShadcnAccordion.cpp
   src/ShadcnRadioGroup.cpp
   src/ShadcnField.cpp
@@ -94,6 +98,10 @@ add_library(ShadcnQt STATIC
   include/shadcn_qt/ShadcnAspectRatio.h
   include/shadcn_qt/ShadcnDirection.h
   include/shadcn_qt/ShadcnCollapsible.h
+  include/shadcn_qt/ShadcnDropdownMenu.h
+  include/shadcn_qt/ShadcnContextMenu.h
+  include/shadcn_qt/ShadcnMenubar.h
+  include/shadcn_qt/ShadcnToast.h
   include/shadcn_qt/ShadcnAccordion.h
   include/shadcn_qt/ShadcnRadioGroup.h
   include/shadcn_qt/ShadcnField.h
