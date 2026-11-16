@@ -27,6 +27,9 @@ add_library(ShadcnQt STATIC
   src/ShadcnRadioButton.cpp
   src/ShadcnTabs.cpp
   src/ShadcnToggle.cpp
+  src/ShadcnButtonGroup.cpp
+  src/ShadcnToggleGroup.cpp
+  src/ShadcnInputGroup.cpp
   src/ShadcnTabPane.cpp
   include/shadcn_qt/ShadcnPushButton.h
   include/shadcn_qt/ShadcnCard.h
@@ -44,6 +47,9 @@ add_library(ShadcnQt STATIC
   include/shadcn_qt/ShadcnRadioButton.h
   include/shadcn_qt/ShadcnTabs.h
   include/shadcn_qt/ShadcnToggle.h
+  include/shadcn_qt/ShadcnButtonGroup.h
+  include/shadcn_qt/ShadcnToggleGroup.h
+  include/shadcn_qt/ShadcnInputGroup.h
   include/shadcn_qt/ShadcnTabPane.h
   shadcn_qt.qrc
 )

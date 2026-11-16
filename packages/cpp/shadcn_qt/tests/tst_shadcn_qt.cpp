@@ -8,9 +8,14 @@
 
 #include "shadcn_qt/ShadcnAlert.h"
 #include "shadcn_qt/ShadcnBadge.h"
+#include "shadcn_qt/ShadcnButtonGroup.h"
+#include "shadcn_qt/ShadcnCard.h"
 #include "shadcn_qt/ShadcnCheckbox.h"
+#include "shadcn_qt/ShadcnInput.h"
+#include "shadcn_qt/ShadcnInputGroup.h"
 #include "shadcn_qt/ShadcnLabel.h"
 #include "shadcn_qt/ShadcnProgress.h"
+#include "shadcn_qt/ShadcnPushButton.h"
 #include "shadcn_qt/ShadcnRadioButton.h"
 #include "shadcn_qt/ShadcnSelect.h"
 #include "shadcn_qt/ShadcnSlider.h"
@@ -20,6 +25,7 @@
 #include "shadcn_qt/ShadcnTabs.h"
 #include "shadcn_qt/ShadcnTextArea.h"
 #include "shadcn_qt/ShadcnToggle.h"
+#include "shadcn_qt/ShadcnToggleGroup.h"
 #include "shadcn_qt/Theme.h"
 
 using namespace shadcn_qt;
@@ -54,6 +60,9 @@ private slots:
     void tabsTagTheirPages();
     void toggleKeepsItsChoices();
     void tabPaneUsesDocumentMode();
+    void buttonGroupStampsPositions();
+    void toggleGroupEmitsTheSelectedValue();
+    void inputGroupWrapsALineEdit();
     void themeLoadsTheGeneratedStylesheet();
 };
 
@@ -73,6 +82,9 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnTabs tabs;
     const ShadcnToggle toggle;
     const ShadcnTabPane tabPane;
+    const ShadcnButtonGroup buttonGroup;
+    const ShadcnToggleGroup toggleGroup;
+    const ShadcnInputGroup inputGroup;
 
     QCOMPARE(componentOf(label), QStringLiteral("label"));
     QCOMPARE(componentOf(badge), QStringLiteral("badge"));
@@ -109,6 +121,12 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(componentOf(tabPane), QStringLiteral("tab-pane"));
     QCOMPARE(toggle.objectName(), QStringLiteral("shadcn-qt-toggle"));
     QCOMPARE(tabPane.objectName(), QStringLiteral("shadcn-qt-tab-pane"));
+    QCOMPARE(componentOf(buttonGroup), QStringLiteral("button-group"));
+    QCOMPARE(componentOf(toggleGroup), QStringLiteral("toggle-group"));
+    QCOMPARE(componentOf(inputGroup), QStringLiteral("input-group"));
+    QCOMPARE(buttonGroup.objectName(), QStringLiteral("shadcn-qt-button-group"));
+    QCOMPARE(toggleGroup.objectName(), QStringLiteral("shadcn-qt-toggle-group"));
+    QCOMPARE(inputGroup.objectName(), QStringLiteral("shadcn-qt-input-group"));
 }
 
 void WidgetTest::labelKeepsKnownVariant()
@@ -321,6 +339,73 @@ void WidgetTest::tabPaneUsesDocumentMode()
     QCOMPARE(pane.count(), 0);
     QCOMPARE(pane.addTab(new QWidget, QStringLiteral("Design")), 0);
     QCOMPARE(pane.tabText(0), QStringLiteral("Design"));
+}
+
+void WidgetTest::buttonGroupStampsPositions()
+{
+    ShadcnButtonGroup group;
+    auto* first = new ShadcnPushButton(QStringLiteral("Day"));
+    auto* second = new ShadcnPushButton(QStringLiteral("Week"));
+    auto* third = new ShadcnPushButton(QStringLiteral("Month"));
+    group.addButton(first);
+    group.addButton(second);
+    group.addButton(third);
+
+    QCOMPARE(group.buttons().size(), 3);
+    QCOMPARE(first->property("groupPosition").toString(), QStringLiteral("first"));
+    QCOMPARE(second->property("groupPosition").toString(), QStringLiteral("middle"));
+    QCOMPARE(third->property("groupPosition").toString(), QStringLiteral("last"));
+
+    // Dropping back to one button gives it all four corners again.
+    group.clearButtons();
+    auto* solo = new ShadcnPushButton(QStringLiteral("Only"));
+    group.addButton(solo);
+    QCOMPARE(solo->property("groupPosition").toString(), QStringLiteral("only"));
+}
+
+void WidgetTest::toggleGroupEmitsTheSelectedValue()
+{
+    ShadcnToggleGroup group;
+    group.addItem(QStringLiteral("left"), QStringLiteral("Left"));
+    group.addItem(QStringLiteral("center"), QStringLiteral("Center"));
+    group.addItem(QStringLiteral("right"), QStringLiteral("Right"));
+
+    QSignalSpy spy(&group, &ShadcnToggleGroup::valueChanged);
+    QVERIFY(group.value().isEmpty());
+
+    group.setValue(QStringLiteral("center"));
+    QCOMPARE(group.value(), QStringLiteral("center"));
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.first().first().toString(), QStringLiteral("center"));
+
+    // The group is exclusive by default, so selecting another segment clears it.
+    group.setValue(QStringLiteral("right"));
+    QCOMPARE(group.value(), QStringLiteral("right"));
+    QCOMPARE(group.findChildren<ShadcnToggle*>().size(), 3);
+    QCOMPARE(group.exclusive(), true);
+    group.setExclusive(false);
+    QCOMPARE(group.exclusive(), false);
+}
+
+void WidgetTest::inputGroupWrapsALineEdit()
+{
+    ShadcnInputGroup group;
+    group.setPrefix(QStringLiteral("https://"));
+    group.setSuffix(QStringLiteral(".dev"));
+    group.input()->setText(QStringLiteral("shadcn"));
+
+    QCOMPARE(group.prefix(), QStringLiteral("https://"));
+    QCOMPARE(group.suffix(), QStringLiteral(".dev"));
+    QCOMPARE(group.input()->text(), QStringLiteral("shadcn"));
+    QCOMPARE(group.prefixLabel()->variant(), QStringLiteral("muted"));
+    QCOMPARE(group.height(), 36);
+
+    QEvent focusIn(QEvent::FocusIn);
+    QApplication::sendEvent(group.input(), &focusIn);
+    QCOMPARE(group.property("focused").toBool(), true);
+    QEvent focusOut(QEvent::FocusOut);
+    QApplication::sendEvent(group.input(), &focusOut);
+    QCOMPARE(group.property("focused").toBool(), false);
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()

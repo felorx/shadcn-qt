@@ -22,7 +22,7 @@ Last verified: 2026-11-16.
 | Designer host smoke test | Passing on macOS | `pyside6-designer` opened a custom-widget `.ui` offscreen with no registration/import errors |
 | Python package | Published | Core 0.2.6 is on PyPI; wheel and sdist pass metadata/content checks, exclude private Pro implementation, and are verified through isolated PySide6 and PyQt installation tests |
 | Component gallery | Available | Searchable light/dark application provides interactive previews for all 66 public Core components plus four pages made only from stock QtWidgets |
-| C++ foundation | Available | Seventeen widgets (button, input, card, label, badge, separator, progress, skeleton, alert, textarea, select, slider, checkbox, radio button, tabs, toggle, tab pane) with the Python wrapper's choice vocabulary, a QtTest suite, CMake install package, and generated QSS resources; built and tested locally with Qt 6.9.3 + MinGW |
+| C++ foundation | Available | Twenty widgets (button, input, card, label, badge, separator, progress, skeleton, alert, textarea, select, slider, checkbox, radio button, tabs, toggle, tab pane, button group, toggle group, input group) with the Python wrapper's choice vocabulary, a QtTest suite, CMake install package, and generated QSS resources; built and tested locally with Qt 6.9.3 + MinGW |
 | Documentation | Passing | VitePress production build succeeds; a generated component reference covers all 66 widgets with their component ids, Designer properties, and variants, and CI fails when it drifts |
 | Visual profile | Verified | Classic `new-york` geometry and interaction states with the Zinc light/dark palette, plus Chrome-style document tabs; all 66 Gallery previews render and the core metrics are covered by automated contract tests |
 | Native screenshot regression | Available, platform-scoped | Four stock-QtWidgets Gallery pages have committed light/dark baselines (8 images) with tolerant perceptual regression tests and a reproducible update script; baselines live in a per-platform directory and a platform without baselines skips instead of failing |
@@ -58,7 +58,7 @@ Measured on Windows 11 with PySide6 6.8.3, PyQt6 6.8.1, and PyQt5 5.15.11, `QT_Q
 
 The eight skips are the Windows screenshot baselines, which have not been generated yet. Linux and macOS baselines remain macOS-rendered and are validated by the `qt` job.
 
-The C++ suite (`packages/cpp/shadcn_qt/tests`, 20 test functions) was run on Windows 11
+The C++ suite (`packages/cpp/shadcn_qt/tests`, 23 test functions) was run on Windows 11
 with Qt 6.9.3 and GCC 13.1.0; the `cpp` CI job repeats it on Linux against the
 distribution Qt 6.
 
@@ -70,7 +70,7 @@ This is visual-contract and intent alignment, not a claim that different platfor
 
 ## Remaining hardening work
 
-- Bring the remaining C++ widget catalog to parity with the Python catalog; seventeen of the 66 Python widgets currently have a C++ class.
+- Bring the remaining C++ widget catalog to parity with the Python catalog; twenty of the 66 Python widgets currently have a C++ class.
 - Add native Designer plugins for C++ consumers; the current drag/drop integration is Python-hosted and the recommended host is `pyside6-designer`.
 - Generate Windows screenshot baselines on a real desktop session (the tests currently skip there) and add PySide2 coverage under an older supported Python.
 - Deepen focus-ring and screen-reader conformance: the new keyboard model and accessibility metadata are covered by event-level tests, but focus-ring rendering and assistive-technology output are only validated structurally, not on a real screen reader.
