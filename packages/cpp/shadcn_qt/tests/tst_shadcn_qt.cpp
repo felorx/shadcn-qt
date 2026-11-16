@@ -4,12 +4,16 @@
 #include <QGraphicsOpacityEffect>
 #include <QLabel>
 #include <QDate>
+#include <QVBoxLayout>
 #include <QHeaderView>
 #include <QProgressBar>
 #include <QRegularExpression>
 
 #include "shadcn_qt/ShadcnAlert.h"
+#include "shadcn_qt/ShadcnAspectRatio.h"
 #include "shadcn_qt/ShadcnAvatar.h"
+#include "shadcn_qt/ShadcnCollapsible.h"
+#include "shadcn_qt/ShadcnDirection.h"
 #include "shadcn_qt/ShadcnBadge.h"
 #include "shadcn_qt/ShadcnBreadcrumb.h"
 #include "shadcn_qt/ShadcnButtonGroup.h"
@@ -34,6 +38,7 @@
 #include "shadcn_qt/ShadcnSkeleton.h"
 #include "shadcn_qt/ShadcnTabPane.h"
 #include "shadcn_qt/ShadcnTabs.h"
+#include "shadcn_qt/ShadcnSpinner.h"
 #include "shadcn_qt/ShadcnSwitch.h"
 #include "shadcn_qt/ShadcnTable.h"
 #include "shadcn_qt/ShadcnTextArea.h"
@@ -83,6 +88,10 @@ private slots:
     void nativeSelectAndDatePickerKeepTheirHeight();
     void switchAnimatesItsThumb();
     void avatarFallsBackToItsInitials();
+    void spinnerKeepsItsIndeterminateRange();
+    void aspectRatioDerivesHeightFromWidth();
+    void directionFlipsTheLayout();
+    void collapsibleTogglesItsContent();
     void themeLoadsTheGeneratedStylesheet();
 };
 
@@ -116,6 +125,10 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnDatePicker datePicker;
     const ShadcnSwitch toggleSwitch;
     const ShadcnAvatar avatar;
+    const ShadcnSpinner spinner;
+    const ShadcnAspectRatio aspectRatio;
+    const ShadcnDirection direction;
+    const ShadcnCollapsible collapsible;
 
     QCOMPARE(componentOf(label), QStringLiteral("label"));
     QCOMPARE(componentOf(badge), QStringLiteral("badge"));
@@ -169,6 +182,10 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(componentOf(datePicker), QStringLiteral("date-picker"));
     QCOMPARE(componentOf(toggleSwitch), QStringLiteral("switch"));
     QCOMPARE(componentOf(avatar), QStringLiteral("avatar"));
+    QCOMPARE(componentOf(spinner), QStringLiteral("spinner"));
+    QCOMPARE(componentOf(aspectRatio), QStringLiteral("aspect-ratio"));
+    QCOMPARE(componentOf(direction), QStringLiteral("direction"));
+    QCOMPARE(componentOf(collapsible), QStringLiteral("collapsible"));
 }
 
 void WidgetTest::labelKeepsKnownVariant()
@@ -617,6 +634,83 @@ void WidgetTest::avatarFallsBackToItsInitials()
     avatar.setFallback(QStringLiteral("QQ"));
     QCOMPARE(avatar.fallback(), QStringLiteral("QQ"));
     QVERIFY(!avatar.grab().toImage().isNull());
+}
+
+void WidgetTest::spinnerKeepsItsIndeterminateRange()
+{
+    ShadcnSpinner spinner;
+    QCOMPARE(spinner.minimum(), 0);
+    QCOMPARE(spinner.maximum(), 0);
+    QCOMPARE(spinner.size(), QSize(16, 16));
+    QCOMPARE(spinner.isTextVisible(), false);
+    QVERIFY(!spinner.grab().toImage().isNull());
+}
+
+void WidgetTest::aspectRatioDerivesHeightFromWidth()
+{
+    ShadcnAspectRatio ratio(nullptr);
+    QCOMPARE(ratio.ratio(), 16.0 / 9.0);
+    QVERIFY(ratio.hasHeightForWidth());
+    QCOMPARE(ratio.heightForWidth(320), 180);
+
+    ratio.setRatio(2.0);
+    QCOMPARE(ratio.ratio(), 2.0);
+    QCOMPARE(ratio.heightForWidth(200), 100);
+
+    // An invalid ratio keeps the previous value instead of dividing by zero.
+    ratio.setRatio(0.0);
+    QCOMPARE(ratio.ratio(), 2.0);
+
+    // resizeEvent only reaches a visible widget, which is how the container is
+    // used anyway.
+    ratio.show();
+    ratio.resize(200, 50);
+    QCoreApplication::processEvents();
+    QCOMPARE(ratio.height(), 100);
+    ratio.hide();
+}
+
+void WidgetTest::directionFlipsTheLayout()
+{
+    ShadcnDirection direction;
+    QCOMPARE(direction.direction(), QStringLiteral("ltr"));
+    QCOMPARE(direction.layoutDirection(), Qt::LeftToRight);
+
+    direction.setDirection(QStringLiteral("rtl"));
+    QCOMPARE(direction.direction(), QStringLiteral("rtl"));
+    QCOMPARE(direction.layoutDirection(), Qt::RightToLeft);
+
+    direction.setDirection(QStringLiteral("sideways"));
+    QCOMPARE(direction.direction(), QStringLiteral("rtl"));
+
+    ShadcnPushButton button(QStringLiteral("Save"));
+    direction.addWidget(&button);
+    QCOMPARE(button.parentWidget(), direction.contentLayout()->parentWidget());
+}
+
+void WidgetTest::collapsibleTogglesItsContent()
+{
+    ShadcnCollapsible section(QStringLiteral("Filters"));
+    QCOMPARE(section.title(), QStringLiteral("Filters"));
+    QCOMPARE(section.isExpanded(), true);
+    QCOMPARE(section.trigger()->text(), QStringLiteral("Filters"));
+    QCOMPARE(section.trigger()->isChecked(), true);
+    QCOMPARE(section.trigger()->accessibleName(), QStringLiteral("Filters: expanded"));
+
+    QSignalSpy spy(&section, &ShadcnCollapsible::expandedChanged);
+    section.setExpanded(false);
+    QCOMPARE(section.isExpanded(), false);
+    QCOMPARE(section.content()->isVisible(), false);
+    QCOMPARE(section.trigger()->accessibleName(), QStringLiteral("Filters: collapsed"));
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toBool(), false);
+
+    section.trigger()->click();
+    QCOMPARE(section.isExpanded(), true);
+    QCOMPARE(spy.count(), 1);
+
+    section.setTitle(QStringLiteral("Advanced"));
+    QCOMPARE(section.trigger()->text(), QStringLiteral("Advanced"));
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()

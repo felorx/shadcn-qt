@@ -41,6 +41,10 @@ add_library(ShadcnQt STATIC
   src/ShadcnDatePicker.cpp
   src/ShadcnSwitch.cpp
   src/ShadcnAvatar.cpp
+  src/ShadcnSpinner.cpp
+  src/ShadcnAspectRatio.cpp
+  src/ShadcnDirection.cpp
+  src/ShadcnCollapsible.cpp
   src/ShadcnTabPane.cpp
   include/shadcn_qt/ShadcnPushButton.h
   include/shadcn_qt/ShadcnCard.h
@@ -72,6 +76,10 @@ add_library(ShadcnQt STATIC
   include/shadcn_qt/ShadcnDatePicker.h
   include/shadcn_qt/ShadcnSwitch.h
   include/shadcn_qt/ShadcnAvatar.h
+  include/shadcn_qt/ShadcnSpinner.h
+  include/shadcn_qt/ShadcnAspectRatio.h
+  include/shadcn_qt/ShadcnDirection.h
+  include/shadcn_qt/ShadcnCollapsible.h
   include/shadcn_qt/ShadcnTabPane.h
   shadcn_qt.qrc
 )
