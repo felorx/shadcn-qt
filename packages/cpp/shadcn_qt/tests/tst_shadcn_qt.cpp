@@ -15,8 +15,11 @@
 #include "shadcn_qt/ShadcnAspectRatio.h"
 #include "shadcn_qt/ShadcnAvatar.h"
 #include "shadcn_qt/ShadcnCalendar.h"
+#include "shadcn_qt/ShadcnCarousel.h"
+#include "shadcn_qt/ShadcnCombobox.h"
 #include "shadcn_qt/ShadcnCollapsible.h"
 #include "shadcn_qt/ShadcnField.h"
+#include "shadcn_qt/ShadcnInputOTP.h"
 #include "shadcn_qt/ShadcnPopover.h"
 #include "shadcn_qt/ShadcnDialog.h"
 #include "shadcn_qt/ShadcnDirection.h"
@@ -52,6 +55,7 @@
 #include "shadcn_qt/ShadcnTable.h"
 #include "shadcn_qt/ShadcnTextArea.h"
 #include "shadcn_qt/ShadcnToggle.h"
+#include "shadcn_qt/ShadcnTypography.h"
 #include "shadcn_qt/ShadcnTooltip.h"
 #include "shadcn_qt/ShadcnToggleGroup.h"
 #include "shadcn_qt/Theme.h"
@@ -110,6 +114,10 @@ private slots:
     void alertDialogReportsItsChoice();
     void sheetAnchorsItselfToTheParent();
     void popoverAndTooltipAnchorBelowTheirTarget();
+    void comboboxKeepsItsEditableChrome();
+    void inputOtpAdvancesThroughItsSlots();
+    void carouselStepsThroughItsSlides();
+    void typographyCoversItsLevels();
     void themeLoadsTheGeneratedStylesheet();
 };
 
@@ -151,6 +159,10 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnRadioGroup radioGroup;
     const ShadcnField field;
     const ShadcnCalendar calendar;
+    const ShadcnCombobox combobox;
+    const ShadcnInputOTP inputOtp;
+    const ShadcnCarousel carousel;
+    const ShadcnTypography typography;
 
     QCOMPARE(componentOf(label), QStringLiteral("label"));
     QCOMPARE(componentOf(badge), QStringLiteral("badge"));
@@ -208,10 +220,18 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(componentOf(aspectRatio), QStringLiteral("aspect-ratio"));
     QCOMPARE(componentOf(direction), QStringLiteral("direction"));
     QCOMPARE(componentOf(collapsible), QStringLiteral("collapsible"));
+    QCOMPARE(componentOf(combobox), QStringLiteral("combobox"));
+    QCOMPARE(componentOf(inputOtp), QStringLiteral("input-otp"));
+    QCOMPARE(componentOf(carousel), QStringLiteral("carousel"));
+    QCOMPARE(componentOf(typography), QStringLiteral("typography"));
     QCOMPARE(componentOf(accordion), QStringLiteral("accordion"));
     QCOMPARE(componentOf(radioGroup), QStringLiteral("radio-group"));
     QCOMPARE(componentOf(field), QStringLiteral("field"));
     QCOMPARE(componentOf(calendar), QStringLiteral("calendar"));
+    QCOMPARE(componentOf(combobox), QStringLiteral("combobox"));
+    QCOMPARE(componentOf(inputOtp), QStringLiteral("input-otp"));
+    QCOMPARE(componentOf(carousel), QStringLiteral("carousel"));
+    QCOMPARE(componentOf(typography), QStringLiteral("typography"));
 }
 
 void WidgetTest::labelKeepsKnownVariant()
@@ -936,6 +956,112 @@ void WidgetTest::popoverAndTooltipAnchorBelowTheirTarget()
 
     tooltip.attachTo(anchor);
     QCOMPARE(anchor->toolTip(), QStringLiteral("Saves the form"));
+}
+
+void WidgetTest::comboboxKeepsItsEditableChrome()
+{
+    ShadcnCombobox combobox;
+    QCOMPARE(componentOf(combobox), QStringLiteral("combobox"));
+    QCOMPARE(combobox.isEditable(), true);
+    QCOMPARE(combobox.insertPolicy(), QComboBox::NoInsert);
+    QCOMPARE(combobox.height(), 36);
+    QCOMPARE(combobox.count(), 0);
+
+    combobox.setOptions({QStringLiteral("Apple"), QStringLiteral("Pear")});
+    QCOMPARE(combobox.count(), 2);
+    QCOMPARE(combobox.itemText(1), QStringLiteral("Pear"));
+
+    combobox.setOptions({QStringLiteral("Plum")});
+    QCOMPARE(combobox.count(), 1);
+    QCOMPARE(combobox.itemText(0), QStringLiteral("Plum"));
+}
+
+void WidgetTest::inputOtpAdvancesThroughItsSlots()
+{
+    ShadcnInputOTP otp(nullptr, 4);
+    QCOMPARE(componentOf(otp), QStringLiteral("input-otp"));
+    QCOMPARE(otp.length(), 4);
+    QCOMPARE(otp.accessibleName(), QStringLiteral("One-time code"));
+    QVERIFY(otp.slot(0) != nullptr);
+    QCOMPARE(otp.slot(0)->accessibleName(), QStringLiteral("Digit 1 of 4"));
+    QCOMPARE(otp.slot(3)->size(), QSize(36, 36));
+    QCOMPARE(otp.slot(4), nullptr);
+
+    QSignalSpy spies(&otp, &ShadcnInputOTP::textChanged);
+    QSignalSpy completed(&otp, &ShadcnInputOTP::complete);
+
+    otp.setText(QStringLiteral("12"));
+    QCOMPARE(otp.text(), QStringLiteral("12  "));
+    QCOMPARE(spies.count(), 0); // programmatic fills stay quiet
+
+    QTest::keyClicks(otp.slot(2), QStringLiteral("3"));
+    QCOMPARE(otp.slot(2)->text(), QStringLiteral("3"));
+    QCOMPARE(spies.count(), 1);
+    QCOMPARE(completed.count(), 0);
+
+    otp.insertText(3, QStringLiteral("45"));
+    QCOMPARE(otp.text(), QStringLiteral("1234"));
+    QCOMPARE(completed.count(), 1);
+    QCOMPARE(completed.takeFirst().at(0).toString(), QStringLiteral("1234"));
+
+    otp.slot(1)->clear();
+    otp.focusPreviousSlot(2);
+    QCOMPARE(otp.slot(1)->text(), QString());
+
+    otp.clear();
+    QCOMPARE(otp.text(), QStringLiteral("    "));
+    QCOMPARE(otp.length(), 4);
+}
+
+void WidgetTest::carouselStepsThroughItsSlides()
+{
+    ShadcnCarousel carousel;
+    QCOMPARE(componentOf(carousel), QStringLiteral("carousel"));
+    QCOMPARE(carousel.accessibleName(), QStringLiteral("Carousel"));
+    QCOMPARE(carousel.accessibleDescription(), QStringLiteral("No slides"));
+    QCOMPARE(carousel.count(), 0);
+
+    carousel.addWidget(new ShadcnLabel(QStringLiteral("One")));
+    carousel.addWidget(new ShadcnLabel(QStringLiteral("Two")));
+    carousel.addWidget(new ShadcnLabel(QStringLiteral("Three")));
+    QCOMPARE(carousel.count(), 3);
+    QCOMPARE(carousel.currentIndex(), 0);
+    QCOMPARE(carousel.accessibleDescription(), QStringLiteral("Slide 1 of 3"));
+    QCOMPARE(carousel.previousButton()->accessibleName(), QStringLiteral("Previous slide"));
+
+    carousel.next();
+    QCOMPARE(carousel.currentIndex(), 1);
+    carousel.previous();
+    QCOMPARE(carousel.currentIndex(), 0);
+    QCOMPARE(carousel.previousButton()->isEnabled(), false);
+    QCOMPARE(carousel.nextButton()->isEnabled(), true);
+
+    carousel.setCurrentIndex(9);
+    QCOMPARE(carousel.currentIndex(), 2);
+    QCOMPARE(carousel.nextButton()->isEnabled(), false);
+
+    QKeyEvent home(QEvent::KeyPress, Qt::Key_Home, Qt::NoModifier);
+    QApplication::sendEvent(&carousel, &home);
+    QCOMPARE(carousel.currentIndex(), 0);
+
+    QKeyEvent right(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier);
+    QApplication::sendEvent(&carousel, &right);
+    QCOMPARE(carousel.currentIndex(), 1);
+}
+
+void WidgetTest::typographyCoversItsLevels()
+{
+    ShadcnTypography typography;
+    QCOMPARE(componentOf(typography), QStringLiteral("typography"));
+    QCOMPARE(typography.level(), QStringLiteral("p"));
+    QCOMPARE(typography.wordWrap(), true);
+    QCOMPARE(ShadcnTypography::supportedLevels().size(), 11);
+
+    typography.setLevel(QStringLiteral("h1"));
+    QCOMPARE(typography.level(), QStringLiteral("h1"));
+
+    typography.setLevel(QStringLiteral("poster"));
+    QCOMPARE(typography.level(), QStringLiteral("h1"));
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()

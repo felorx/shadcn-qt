@@ -146,7 +146,8 @@ The library ships `ShadcnPushButton`, `ShadcnCard`, `ShadcnInput`, `ShadcnLabel`
 `ShadcnSpinner`, `ShadcnCollapsible`, `ShadcnAspectRatio`, `ShadcnDirection`,
 `ShadcnAccordion`, `ShadcnRadioGroup`, `ShadcnField`, `ShadcnCalendar`,
 `ShadcnDialog`, `ShadcnAlertDialog`, `ShadcnSheet`, `ShadcnDrawer`,
-`ShadcnPopover`, and `ShadcnTooltip`.
+`ShadcnPopover`, `ShadcnTooltip`, `ShadcnCombobox`, `ShadcnInputOTP`,
+`ShadcnCarousel`, and `ShadcnTypography`.
 Each widget
 tags itself with `shadcn_qt_component`, exposes the same choice properties as the
 Python class, and repolishes itself when a property changes. Run the widget

@@ -55,6 +55,10 @@ add_library(ShadcnQt STATIC
   src/ShadcnDrawer.cpp
   src/ShadcnPopover.cpp
   src/ShadcnTooltip.cpp
+  src/ShadcnCombobox.cpp
+  src/ShadcnInputOTP.cpp
+  src/ShadcnCarousel.cpp
+  src/ShadcnTypography.cpp
   src/ShadcnTabPane.cpp
   include/shadcn_qt/ShadcnPushButton.h
   include/shadcn_qt/ShadcnCard.h
@@ -100,6 +104,10 @@ add_library(ShadcnQt STATIC
   include/shadcn_qt/ShadcnDrawer.h
   include/shadcn_qt/ShadcnPopover.h
   include/shadcn_qt/ShadcnTooltip.h
+  include/shadcn_qt/ShadcnCombobox.h
+  include/shadcn_qt/ShadcnInputOTP.h
+  include/shadcn_qt/ShadcnCarousel.h
+  include/shadcn_qt/ShadcnTypography.h
   include/shadcn_qt/ShadcnTabPane.h
   shadcn_qt.qrc
 )
