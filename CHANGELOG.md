@@ -36,8 +36,9 @@ All notable changes to shadcn-qt Core are documented here. The project follows
   trees, column views) gained a `:focus` border in the generated style sheet.
 - Added `tools/generate_component_reference.py` and the generated
   `apps/docs/components/reference.md`, which documents all 66 widgets with their
-  component ids, Designer properties, and variants; the artifacts CI job fails
-  when the page drifts from the sources.
+  component ids, C++ class, Designer properties, and variants; the artifacts CI
+  job fails when the page drifts from the sources or when the Python and C++
+  catalogs disagree.
 - Added the `Keyboard and accessibility` guide page.
 - Added sixty-six C++ widgets, one for every Python component — `ShadcnLabel`, `ShadcnBadge`, `ShadcnSeparator`,
   `ShadcnProgress`, `ShadcnSkeleton`, `ShadcnAlert`, `ShadcnTextArea`,

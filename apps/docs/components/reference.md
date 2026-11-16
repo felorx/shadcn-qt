@@ -6,78 +6,80 @@ from the widget sources by `tools/generate_component_reference.py`; run that
 script after changing a widget's properties.
 
 Property columns show the Python property name; in Qt Designer the same value
-appears with the same spelling.
+appears with the same spelling. The C++ column names the class that carries the
+same component id in the CMake package, and the script fails when a Python
+widget has no C++ counterpart or the other way round.
 
 ## All widgets (66)
 
-| Widget | Module | Component id | Properties | Variants |
-|---|---|---|---|---|
-| `Accordion` | `composites` | `accordion` | `exclusive` | — |
-| `Alert` | `controls` | `alert` | `variant` | `default`, `destructive` |
-| `AlertDialog` | `overlays` | `alert-dialog` | `title`, `description` | — |
-| `AspectRatio` | `composites` | `aspect-ratio` | `ratio` | — |
-| `Attachment` | `display` | `attachment` | — | — |
-| `Avatar` | `display` | `avatar` | `fallback`, `avatarSize` | — |
-| `Badge` | `controls` | `badge` | `variant` | `default`, `secondary`, `outline`, `destructive` |
-| `Breadcrumb` | `navigation` | `breadcrumb` | `separator` | — |
-| `Bubble` | `display` | `bubble` | `content`, `variant`, `alignment` | `default`, `secondary`, `outline` |
-| `Button` | `button` | `button` | `variant`, `shadcnSize` | `default`, `destructive`, `outline`, `secondary`, `ghost`, `link` |
-| `ButtonGroup` | `forms` | `button-group` | — | — |
-| `Calendar` | `display` | `calendar` | — | — |
-| `Card` | `card` | `card` | `elevated` | — |
-| `Carousel` | `composites` | `carousel` | `wrap` | — |
-| `Chart` | `display` | `chart` | `chartType`, `values`, `showGrid` | — |
-| `Checkbox` | `controls` | `checkbox` | — | — |
-| `Collapsible` | `composites` | `collapsible` | `title`, `expanded` | — |
-| `Combobox` | `forms` | `combobox` | — | — |
-| `Command` | `navigation` | `command` | — | — |
-| `ContextMenu` | `navigation` | `context-menu` | — | — |
-| `DataTable` | `display` | `data-table` | — | — |
-| `DatePicker` | `forms` | `date-picker` | — | — |
-| `Dialog` | `overlays` | `dialog` | `title`, `description` | — |
-| `Direction` | `composites` | `direction` | `direction` | — |
-| `Drawer` | `overlays` | `drawer` | `side`, `title`, `description` | — |
-| `DropdownMenu` | `navigation` | `dropdown-menu` | — | — |
-| `Empty` | `display` | `empty` | `title`, `description` | — |
-| `Field` | `forms` | `field` | `labelText`, `description`, `error`, `required` | — |
-| `HoverCard` | `overlays` | `hover-card` | — | — |
-| `Input` | `input` | `input` | `invalid` | — |
-| `InputGroup` | `forms` | `input-group` | `prefix`, `suffix` | — |
-| `InputOTP` | `forms` | `input-otp` | `codeLength`, `value` | — |
-| `Item` | `display` | `item` | `title`, `description` | — |
-| `Kbd` | `display` | `kbd` | — | — |
-| `Label` | `controls` | `label` | `variant` | `default`, `muted`, `lead`, `large`, `small`, `destructive` |
-| `Marker` | `display` | `marker` | `variant` | `default`, `status`, `separator` |
-| `Menubar` | `navigation` | `menubar` | — | — |
-| `Message` | `display` | `message` | `author`, `content` | — |
-| `MessageScroller` | `display` | `message-scroller` | — | — |
-| `NativeSelect` | `forms` | `native-select` | — | — |
-| `NavigationMenu` | `navigation` | `navigation-menu` | — | — |
-| `Pagination` | `navigation` | `pagination` | `currentPage`, `pageCount` | — |
-| `Popover` | `overlays` | `popover` | — | — |
-| `Progress` | `controls` | `progress` | — | — |
-| `RadioButton` | `controls` | `radio` | — | — |
-| `RadioGroup` | `forms` | `radio-group` | `selectedValue` | — |
-| `Resizable` | `composites` | `resizable` | — | — |
-| `ScrollArea` | `composites` | `scroll-area` | — | — |
-| `Select` | `controls` | `select` | — | — |
-| `Separator` | `controls` | `separator` | `orientation` | — |
-| `Sheet` | `overlays` | `sheet` | `side`, `title`, `description` | — |
-| `Sidebar` | `composites` | `sidebar` | `side`, `collapsed` | — |
-| `Skeleton` | `display` | `skeleton` | — | — |
-| `Slider` | `controls` | `slider` | — | — |
-| `Sonner` | `overlays` | `sonner` | — | — |
-| `Spinner` | `display` | `spinner` | — | — |
-| `Switch` | `controls` | `switch` | — | — |
-| `Table` | `display` | `table` | — | — |
-| `TabPane` | `controls` | `tab-pane` | — | — |
-| `Tabs` | `controls` | `tabs` | — | — |
-| `TextArea` | `controls` | `textarea` | `invalid` | — |
-| `Toast` | `overlays` | `toast` | `variant`, `durationMs` | `default`, `success`, `destructive`, `warning` |
-| `Toggle` | `forms` | `toggle` | `variant`, `shadcnSize` | `default`, `outline` |
-| `ToggleGroup` | `forms` | `toggle-group` | `exclusive` | — |
-| `Tooltip` | `overlays` | `tooltip` | — | — |
-| `Typography` | `display` | `typography` | `level` | — |
+| Widget | Module | Component id | C++ class | Properties | Variants |
+|---|---|---|---|---|---|
+| `Accordion` | `composites` | `accordion` | `ShadcnAccordion` | `exclusive` | — |
+| `Alert` | `controls` | `alert` | `ShadcnAlert` | `variant` | `default`, `destructive` |
+| `AlertDialog` | `overlays` | `alert-dialog` | `ShadcnAlertDialog` | `title`, `description` | — |
+| `AspectRatio` | `composites` | `aspect-ratio` | `ShadcnAspectRatio` | `ratio` | — |
+| `Attachment` | `display` | `attachment` | `ShadcnAttachment` | — | — |
+| `Avatar` | `display` | `avatar` | `ShadcnAvatar` | `fallback`, `avatarSize` | — |
+| `Badge` | `controls` | `badge` | `ShadcnBadge` | `variant` | `default`, `secondary`, `outline`, `destructive` |
+| `Breadcrumb` | `navigation` | `breadcrumb` | `ShadcnBreadcrumb` | `separator` | — |
+| `Bubble` | `display` | `bubble` | `ShadcnBubble` | `content`, `variant`, `alignment` | `default`, `secondary`, `outline` |
+| `Button` | `button` | `button` | `ShadcnPushButton` | `variant`, `shadcnSize` | `default`, `destructive`, `outline`, `secondary`, `ghost`, `link` |
+| `ButtonGroup` | `forms` | `button-group` | `ShadcnButtonGroup` | — | — |
+| `Calendar` | `display` | `calendar` | `ShadcnCalendar` | — | — |
+| `Card` | `card` | `card` | `ShadcnCard` | `elevated` | — |
+| `Carousel` | `composites` | `carousel` | `ShadcnCarousel` | `wrap` | — |
+| `Chart` | `display` | `chart` | `ShadcnChart` | `chartType`, `values`, `showGrid` | — |
+| `Checkbox` | `controls` | `checkbox` | `ShadcnCheckbox` | — | — |
+| `Collapsible` | `composites` | `collapsible` | `ShadcnCollapsible` | `title`, `expanded` | — |
+| `Combobox` | `forms` | `combobox` | `ShadcnCombobox` | — | — |
+| `Command` | `navigation` | `command` | `ShadcnCommand` | — | — |
+| `ContextMenu` | `navigation` | `context-menu` | `ShadcnContextMenu` | — | — |
+| `DataTable` | `display` | `data-table` | `ShadcnDataTable` | — | — |
+| `DatePicker` | `forms` | `date-picker` | `ShadcnDatePicker` | — | — |
+| `Dialog` | `overlays` | `dialog` | `ShadcnDialog` | `title`, `description` | — |
+| `Direction` | `composites` | `direction` | `ShadcnDirection` | `direction` | — |
+| `Drawer` | `overlays` | `drawer` | `ShadcnDrawer` | `side`, `title`, `description` | — |
+| `DropdownMenu` | `navigation` | `dropdown-menu` | `ShadcnDropdownMenu` | — | — |
+| `Empty` | `display` | `empty` | `ShadcnEmpty` | `title`, `description` | — |
+| `Field` | `forms` | `field` | `ShadcnField` | `labelText`, `description`, `error`, `required` | — |
+| `HoverCard` | `overlays` | `hover-card` | `ShadcnHoverCard` | — | — |
+| `Input` | `input` | `input` | `ShadcnInput` | `invalid` | — |
+| `InputGroup` | `forms` | `input-group` | `ShadcnInputGroup` | `prefix`, `suffix` | — |
+| `InputOTP` | `forms` | `input-otp` | `ShadcnInputOTP` | `codeLength`, `value` | — |
+| `Item` | `display` | `item` | `ShadcnItem` | `title`, `description` | — |
+| `Kbd` | `display` | `kbd` | `ShadcnKbd` | — | — |
+| `Label` | `controls` | `label` | `ShadcnLabel` | `variant` | `default`, `muted`, `lead`, `large`, `small`, `destructive` |
+| `Marker` | `display` | `marker` | `ShadcnMarker` | `variant` | `default`, `status`, `separator` |
+| `Menubar` | `navigation` | `menubar` | `ShadcnMenubar` | — | — |
+| `Message` | `display` | `message` | `ShadcnMessage` | `author`, `content` | — |
+| `MessageScroller` | `display` | `message-scroller` | `ShadcnMessageScroller` | — | — |
+| `NativeSelect` | `forms` | `native-select` | `ShadcnNativeSelect` | — | — |
+| `NavigationMenu` | `navigation` | `navigation-menu` | `ShadcnNavigationMenu` | — | — |
+| `Pagination` | `navigation` | `pagination` | `ShadcnPagination` | `currentPage`, `pageCount` | — |
+| `Popover` | `overlays` | `popover` | `ShadcnPopover` | — | — |
+| `Progress` | `controls` | `progress` | `ShadcnProgress` | — | — |
+| `RadioButton` | `controls` | `radio` | `ShadcnRadioButton` | — | — |
+| `RadioGroup` | `forms` | `radio-group` | `ShadcnRadioGroup` | `selectedValue` | — |
+| `Resizable` | `composites` | `resizable` | `ShadcnResizable` | — | — |
+| `ScrollArea` | `composites` | `scroll-area` | `ShadcnScrollArea` | — | — |
+| `Select` | `controls` | `select` | `ShadcnSelect` | — | — |
+| `Separator` | `controls` | `separator` | `ShadcnSeparator` | `orientation` | — |
+| `Sheet` | `overlays` | `sheet` | `ShadcnSheet` | `side`, `title`, `description` | — |
+| `Sidebar` | `composites` | `sidebar` | `ShadcnSidebar` | `side`, `collapsed` | — |
+| `Skeleton` | `display` | `skeleton` | `ShadcnSkeleton` | — | — |
+| `Slider` | `controls` | `slider` | `ShadcnSlider` | — | — |
+| `Sonner` | `overlays` | `sonner` | `ShadcnSonner` | — | — |
+| `Spinner` | `display` | `spinner` | `ShadcnSpinner` | — | — |
+| `Switch` | `controls` | `switch` | `ShadcnSwitch` | — | — |
+| `Table` | `display` | `table` | `ShadcnTable` | — | — |
+| `TabPane` | `controls` | `tab-pane` | `ShadcnTabPane` | — | — |
+| `Tabs` | `controls` | `tabs` | `ShadcnTabs` | — | — |
+| `TextArea` | `controls` | `textarea` | `ShadcnTextArea` | `invalid` | — |
+| `Toast` | `overlays` | `toast` | `ShadcnToast` | `variant`, `durationMs` | `default`, `success`, `destructive`, `warning` |
+| `Toggle` | `forms` | `toggle` | `ShadcnToggle` | `variant`, `shadcnSize` | `default`, `outline` |
+| `ToggleGroup` | `forms` | `toggle-group` | `ShadcnToggleGroup` | `exclusive` | — |
+| `Tooltip` | `overlays` | `tooltip` | `ShadcnTooltip` | — | — |
+| `Typography` | `display` | `typography` | `ShadcnTypography` | `level` | — |
 
 ## What each widget is for
 

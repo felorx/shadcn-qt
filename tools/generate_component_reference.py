@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import argparse
 import ast
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WIDGETS = ROOT / "packages" / "python" / "shadcn_qt" / "widgets"
 PAGE = ROOT / "apps" / "docs" / "components" / "reference.md"
+CPP_SRC = ROOT / "packages" / "cpp" / "shadcn_qt" / "src"
 
 HEADER = """\
 # Component reference
@@ -31,7 +33,9 @@ from the widget sources by `tools/generate_component_reference.py`; run that
 script after changing a widget's properties.
 
 Property columns show the Python property name; in Qt Designer the same value
-appears with the same spelling.
+appears with the same spelling. The C++ column names the class that carries the
+same component id in the CMake package, and the script fails when a Python
+widget has no C++ counterpart or the other way round.
 """
 
 
@@ -139,8 +143,73 @@ def _public_names() -> set[str]:
     return names
 
 
+def _ctor_span(text: str, klass: str) -> str:
+    """Return the constructor body of ``klass`` so nested helpers are ignored."""
+    marker = text.find(f"{klass}::{klass}(")
+    if marker < 0:
+        return ""
+    brace = text.find("{", marker)
+    if brace < 0:
+        return ""
+    depth = 0
+    for index in range(brace, len(text)):
+        char = text[index]
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return text[brace : index + 1]
+    return text[brace:]
+
+
+_CPP_STRING = re.compile(r'QStringLiteral\("([a-z0-9-]+)"\)')
+_CPP_MARKERS = (
+    "tagComponent(",
+    "setComponentId(",
+    'setProperty("shadcn_qt_component"',
+)
+
+
+def _cpp_ids(span: str) -> list[str]:
+    """Ids passed to the tagging helpers, in the order they appear."""
+    ids: list[str] = []
+    for marker in _CPP_MARKERS:
+        index = span.find(marker)
+        while index >= 0:
+            match = _CPP_STRING.search(span, index)
+            if match is not None:
+                ids.append(match.group(1))
+            index = span.find(marker, index + len(marker))
+    return ids
+
+
+def _cpp_classes() -> dict[str, str]:
+    """Map component id -> C++ class name, read from the widget constructors."""
+    mapping: dict[str, str] = {}
+    if not CPP_SRC.is_dir():
+        return mapping
+    for path in sorted(CPP_SRC.glob("Shadcn*.cpp")):
+        text = path.read_text(encoding="utf-8")
+        span = _ctor_span(text, path.stem)
+        if not span:
+            continue
+        ids = _cpp_ids(span)
+        if not ids:
+            # A few widgets tag themselves inside a build() helper rather than
+            # in the constructor, so fall back to the first tag in the file.
+            ids = _cpp_ids(text)[:1]
+        if not ids:
+            continue
+        # A subclass re-tags itself after the base constructor, so the last id
+        # in the constructor is the specific one.
+        mapping[ids[-1]] = path.stem
+    return mapping
+
+
 def collect() -> list[dict]:
     public = _public_names()
+    cpp = _cpp_classes()
     entries = []
     for path in sorted(WIDGETS.glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -158,6 +227,7 @@ def collect() -> list[dict]:
                     "properties": _resolve_properties(klass, classes),
                     "variants": _vocabulary(klass),
                     "summary": _docstring(klass),
+                    "cpp": cpp.get(_resolve_id(klass, classes), ""),
                 }
             )
     return sorted(entries, key=lambda entry: entry["class"].casefold())
@@ -165,14 +235,15 @@ def collect() -> list[dict]:
 
 def render(entries: list[dict]) -> str:
     lines = [HEADER, f"## All widgets ({len(entries)})", ""]
-    lines.append("| Widget | Module | Component id | Properties | Variants |")
-    lines.append("|---|---|---|---|---|")
+    lines.append("| Widget | Module | Component id | C++ class | Properties | Variants |")
+    lines.append("|---|---|---|---|---|---|")
     for entry in entries:
         properties = ", ".join(f"`{name}`" for name in entry["properties"]) or "—"
         variants = entry["variants"] or "—"
+        cpp = f"`{entry['cpp']}`" if entry["cpp"] else "—"
         lines.append(
             f"| `{entry['class']}` | `{entry['module']}` | "
-            f"`{entry['component'] or '—'}` | {properties} | {variants} |"
+            f"`{entry['component'] or '—'}` | {cpp} | {properties} | {variants} |"
         )
     described = [entry for entry in entries if entry["summary"]]
     if described:
@@ -192,8 +263,28 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    page = render(collect())
+    entries = collect()
+    page = render(entries)
+    cpp = _cpp_classes()
+    missing_cpp = sorted(
+        entry["class"] for entry in entries if entry["component"] and not entry["cpp"]
+    )
+    missing_python = sorted(
+        name for component, name in cpp.items()
+        if component not in {entry["component"] for entry in entries}
+    )
+    drift = []
+    if missing_cpp:
+        drift.append(
+            "Python widgets without a C++ class: " + ", ".join(missing_cpp)
+        )
+    if missing_python:
+        drift.append(
+            "C++ widgets without a Python component: " + ", ".join(missing_python)
+        )
     if args.check:
+        for message in drift:
+            sys.stderr.write(message + "\n")
         current = PAGE.read_text(encoding="utf-8") if PAGE.exists() else ""
         if current != page:
             sys.stderr.write(
@@ -201,7 +292,9 @@ def main() -> int:
                 "run tools/generate_component_reference.py\n"
             )
             return 1
-        return 0
+        return 1 if drift else 0
+    for message in drift:
+        sys.stderr.write(message + "\n")
     PAGE.write_text(page, encoding="utf-8")
     print(f"wrote {PAGE.relative_to(ROOT)}")
     return 0

@@ -23,7 +23,7 @@ Last verified: 2026-11-16.
 | Python package | Published | Core 0.2.6 is on PyPI; wheel and sdist pass metadata/content checks, exclude private Pro implementation, and are verified through isolated PySide6 and PyQt installation tests |
 | Component gallery | Available | Searchable light/dark application provides interactive previews for all 66 public Core components plus four pages made only from stock QtWidgets |
 | C++ foundation | Available | Sixty-six widgets (button, input, card, label, badge, separator, progress, skeleton, alert, spinner, textarea, select, slider, checkbox, radio button, switch, avatar, tabs, toggle, tab pane, button group, toggle group, input group, kbd, empty, breadcrumb, pagination, table, scroll area, resizable, native select, date picker, collapsible, aspect ratio, direction, accordion, radio group, field, calendar, dialog, alert dialog, sheet, drawer, popover, tooltip, combobox, input otp, carousel, typography, dropdown menu, context menu, menubar, toast, sonner, hover card, navigation menu, command, item, marker, bubble, attachment, message, message scroller, sidebar, data table, chart) with the Python wrapper's choice vocabulary, a QtTest suite, CMake install package, and generated QSS resources; built and tested locally with Qt 6.9.3 + MinGW |
-| Documentation | Passing | VitePress production build succeeds; a generated component reference covers all 66 widgets with their component ids, Designer properties, and variants, and CI fails when it drifts |
+| Documentation | Passing | VitePress production build succeeds; a generated component reference covers all 66 widgets with their component ids, C++ class, Designer properties, and variants, and CI fails when it drifts or when the Python and C++ catalogs disagree |
 | Visual profile | Verified | Classic `new-york` geometry and interaction states with the Zinc light/dark palette, plus Chrome-style document tabs; all 66 Gallery previews render and the core metrics are covered by automated contract tests |
 | Native screenshot regression | Available, platform-scoped | Four stock-QtWidgets Gallery pages have committed light/dark baselines (8 images) with tolerant perceptual regression tests and a reproducible update script; baselines live in a per-platform directory and a platform without baselines skips instead of failing |
 
@@ -51,14 +51,14 @@ Measured on Windows 11 with PySide6 6.8.3, PyQt6 6.8.1, and PyQt5 5.15.11, `QT_Q
 
 | Binding | Result |
 |---|---|
-| PySide6 | 89 passed, 8 skipped |
-| PyQt6 | 89 passed, 8 skipped |
+| PySide6 | 102 passed, 8 skipped |
+| PyQt6 | 102 passed, 8 skipped |
 | PyQt5 | manual desktop runs only; offscreen crashes inside Qt (see above) |
 | no binding | 16 passed, 81 skipped |
 
 The eight skips are the Windows screenshot baselines, which have not been generated yet. Linux and macOS baselines remain macOS-rendered and are validated by the `qt` job.
 
-The C++ suite (`packages/cpp/shadcn_qt/tests`, 38 test functions) was run on Windows 11
+The C++ suite (`packages/cpp/shadcn_qt/tests`, 61 test functions) was run on Windows 11
 with Qt 6.9.3 and GCC 13.1.0; the `cpp` CI job repeats it on Linux against the
 distribution Qt 6.
 
@@ -74,7 +74,7 @@ This is visual-contract and intent alignment, not a claim that different platfor
 - Add native Designer plugins for C++ consumers; the current drag/drop integration is Python-hosted and the recommended host is `pyside6-designer`.
 - Generate Windows screenshot baselines on a real desktop session (the tests currently skip there) and add PySide2 coverage under an older supported Python.
 - Deepen focus-ring and screen-reader conformance: the new keyboard model and accessibility metadata are covered by event-level tests, but focus-ring rendering and assistive-technology output are only validated structurally, not on a real screen reader.
-- Extend `Chart` and `DataTable` with multi-series rendering and optional high-volume/virtualized adapters without making the core package depend on QtCharts or third-party plotting libraries.
+- Extend `Chart` and `DataTable` with optional high-volume/virtualized adapters without making the core package depend on QtCharts or third-party plotting libraries.
 - Reconsider PyQt5 in CI once an offscreen-safe binding/platform combination is identified, and keep the manual desktop check documented meanwhile.
 - Configure PyPI Trusted Publishing for future releases and publish signed CMake release artifacts.
 
