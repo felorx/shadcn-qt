@@ -11,12 +11,16 @@
 
 #include "shadcn_qt/ShadcnAlert.h"
 #include "shadcn_qt/ShadcnAccordion.h"
+#include "shadcn_qt/ShadcnAlertDialog.h"
 #include "shadcn_qt/ShadcnAspectRatio.h"
 #include "shadcn_qt/ShadcnAvatar.h"
 #include "shadcn_qt/ShadcnCalendar.h"
 #include "shadcn_qt/ShadcnCollapsible.h"
 #include "shadcn_qt/ShadcnField.h"
+#include "shadcn_qt/ShadcnPopover.h"
+#include "shadcn_qt/ShadcnDialog.h"
 #include "shadcn_qt/ShadcnDirection.h"
+#include "shadcn_qt/ShadcnDrawer.h"
 #include "shadcn_qt/ShadcnBadge.h"
 #include "shadcn_qt/ShadcnBreadcrumb.h"
 #include "shadcn_qt/ShadcnButtonGroup.h"
@@ -37,6 +41,7 @@
 #include "shadcn_qt/ShadcnResizable.h"
 #include "shadcn_qt/ShadcnScrollArea.h"
 #include "shadcn_qt/ShadcnSelect.h"
+#include "shadcn_qt/ShadcnSheet.h"
 #include "shadcn_qt/ShadcnSlider.h"
 #include "shadcn_qt/ShadcnSeparator.h"
 #include "shadcn_qt/ShadcnSkeleton.h"
@@ -47,6 +52,7 @@
 #include "shadcn_qt/ShadcnTable.h"
 #include "shadcn_qt/ShadcnTextArea.h"
 #include "shadcn_qt/ShadcnToggle.h"
+#include "shadcn_qt/ShadcnTooltip.h"
 #include "shadcn_qt/ShadcnToggleGroup.h"
 #include "shadcn_qt/Theme.h"
 
@@ -100,6 +106,10 @@ private slots:
     void radioGroupReportsTheSelectedValue();
     void fieldShowsRequiredMarkerAndError();
     void calendarUsesTheQuietChrome();
+    void dialogFramesItsContent();
+    void alertDialogReportsItsChoice();
+    void sheetAnchorsItselfToTheParent();
+    void popoverAndTooltipAnchorBelowTheirTarget();
     void themeLoadsTheGeneratedStylesheet();
 };
 
@@ -813,6 +823,119 @@ void WidgetTest::calendarUsesTheQuietChrome()
     ShadcnCalendar calendar;
     QCOMPARE(componentOf(calendar), QStringLiteral("calendar"));
     QCOMPARE(calendar.isGridVisible(), false);
+}
+
+void WidgetTest::dialogFramesItsContent()
+{
+    ShadcnDialog dialog(nullptr, QStringLiteral("Rename"), QStringLiteral("Pick a new name."));
+    QCOMPARE(componentOf(dialog), QStringLiteral("dialog"));
+    QCOMPARE(dialog.title(), QStringLiteral("Rename"));
+    QCOMPARE(dialog.description(), QStringLiteral("Pick a new name."));
+    QCOMPARE(dialog.minimumWidth(), 360);
+    QCOMPARE(dialog.isModal(), true);
+    QVERIFY(dialog.windowFlags().testFlag(Qt::FramelessWindowHint));
+    QCOMPARE(dialog.closeButton()->accessibleName(), QStringLiteral("Close"));
+    QCOMPARE(dialog.footerLayout()->count(), 1); // the trailing stretch
+
+    auto* body = new ShadcnLabel(QStringLiteral("Body"));
+    dialog.addWidget(body);
+    QCOMPARE(dialog.contentLayout()->count(), 1);
+
+    auto* action = new ShadcnPushButton(QStringLiteral("Save"));
+    dialog.addAction(action);
+    QCOMPARE(dialog.footerLayout()->count(), 2);
+
+    dialog.setTitle(QStringLiteral("Duplicate"));
+    QCOMPARE(dialog.title(), QStringLiteral("Duplicate"));
+    QCOMPARE(dialog.windowTitle(), QStringLiteral("Duplicate"));
+
+    // An empty description hides the line instead of leaving a gap.
+    dialog.setDescription(QString());
+    QCOMPARE(dialog.description(), QString());
+    auto* description = dialog.findChild<ShadcnLabel*>(QStringLiteral("shadcn-qt-dialog-description"));
+    QVERIFY(description != nullptr);
+    QCOMPARE(description->isVisible(), false);
+}
+
+void WidgetTest::alertDialogReportsItsChoice()
+{
+    ShadcnAlertDialog dialog;
+    QCOMPARE(componentOf(dialog), QStringLiteral("alert-dialog"));
+    QCOMPARE(dialog.closeButton()->isHidden(), true);
+    QCOMPARE(dialog.confirmButton()->variant(), QStringLiteral("destructive"));
+    QCOMPARE(dialog.cancelButton()->variant(), QStringLiteral("outline"));
+
+    QSignalSpy confirmed(&dialog, &ShadcnAlertDialog::confirmed);
+    QSignalSpy cancelled(&dialog, &ShadcnAlertDialog::cancelled);
+
+    dialog.confirmButton()->click();
+    QCOMPARE(confirmed.count(), 1);
+    QCOMPARE(cancelled.count(), 0);
+
+    dialog.cancelButton()->click();
+    QCOMPARE(cancelled.count(), 1);
+    QCOMPARE(dialog.result(), int(QDialog::Rejected));
+}
+
+void WidgetTest::sheetAnchorsItselfToTheParent()
+{
+    QWidget host;
+    host.resize(1000, 600);
+    host.show();
+
+    ShadcnSheet sheet(&host);
+    QCOMPARE(componentOf(sheet), QStringLiteral("sheet"));
+    QCOMPARE(sheet.side(), QStringLiteral("right"));
+
+    // The window manager may place the host anywhere, so the sheet geometry is
+    // checked relative to the host origin.
+    const QPoint origin = host.mapToGlobal(QPoint(0, 0));
+    const QRect right = sheet.geometryFor(&host);
+    QCOMPARE(right.width(), 380); // 38% of 1000
+    QCOMPARE(right.height(), 600);
+    QCOMPARE(right.x(), origin.x() + 1000 - 380);
+
+    sheet.setSide(QStringLiteral("left"));
+    QCOMPARE(sheet.geometryFor(&host).x(), origin.x());
+
+    sheet.setSide(QStringLiteral("bottom"));
+    QCOMPARE(sheet.geometryFor(&host).height(), 240); // 40% of 600
+
+    sheet.setSide(QStringLiteral("top"));
+    QCOMPARE(sheet.geometryFor(&host).y(), origin.y());
+
+    sheet.setSide(QStringLiteral("sideways"));
+    QCOMPARE(sheet.side(), QStringLiteral("top"));
+
+    ShadcnDrawer drawer(&host);
+    QCOMPARE(componentOf(drawer), QStringLiteral("drawer"));
+    QCOMPARE(drawer.side(), QStringLiteral("bottom"));
+    QCOMPARE(drawer.geometryFor(&host).y(), origin.y() + 600 - 240);
+}
+
+void WidgetTest::popoverAndTooltipAnchorBelowTheirTarget()
+{
+    QWidget host;
+    host.resize(400, 300);
+    host.show();
+    auto* anchor = new ShadcnPushButton(QStringLiteral("Open"), &host);
+    anchor->setGeometry(20, 30, 120, 32);
+
+    ShadcnPopover popover(&host);
+    QCOMPARE(componentOf(popover), QStringLiteral("popover"));
+    QCOMPARE(popover.minimumWidth(), 288);
+    QCOMPARE(popover.contentLayout()->count(), 0);
+    popover.addWidget(new ShadcnLabel(QStringLiteral("Body")));
+    QCOMPARE(popover.contentLayout()->count(), 1);
+    QCOMPARE(popover.positionFor(anchor), anchor->mapToGlobal(QPoint(0, 32 + 6)));
+
+    ShadcnTooltip tooltip(QStringLiteral("Saves the form"), &host);
+    QCOMPARE(componentOf(tooltip), QStringLiteral("tooltip"));
+    QCOMPARE(tooltip.text(), QStringLiteral("Saves the form"));
+    QCOMPARE(tooltip.positionFor(anchor), anchor->mapToGlobal(QPoint(0, 32 + 4)));
+
+    tooltip.attachTo(anchor);
+    QCOMPARE(anchor->toolTip(), QStringLiteral("Saves the form"));
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()

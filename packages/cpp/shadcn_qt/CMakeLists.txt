@@ -49,6 +49,12 @@ add_library(ShadcnQt STATIC
   src/ShadcnRadioGroup.cpp
   src/ShadcnField.cpp
   src/ShadcnCalendar.cpp
+  src/ShadcnDialog.cpp
+  src/ShadcnAlertDialog.cpp
+  src/ShadcnSheet.cpp
+  src/ShadcnDrawer.cpp
+  src/ShadcnPopover.cpp
+  src/ShadcnTooltip.cpp
   src/ShadcnTabPane.cpp
   include/shadcn_qt/ShadcnPushButton.h
   include/shadcn_qt/ShadcnCard.h
@@ -88,6 +94,12 @@ add_library(ShadcnQt STATIC
   include/shadcn_qt/ShadcnRadioGroup.h
   include/shadcn_qt/ShadcnField.h
   include/shadcn_qt/ShadcnCalendar.h
+  include/shadcn_qt/ShadcnDialog.h
+  include/shadcn_qt/ShadcnAlertDialog.h
+  include/shadcn_qt/ShadcnSheet.h
+  include/shadcn_qt/ShadcnDrawer.h
+  include/shadcn_qt/ShadcnPopover.h
+  include/shadcn_qt/ShadcnTooltip.h
   include/shadcn_qt/ShadcnTabPane.h
   shadcn_qt.qrc
 )
