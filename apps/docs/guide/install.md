@@ -139,8 +139,9 @@ The library ships `ShadcnPushButton`, `ShadcnCard`, `ShadcnInput`, `ShadcnLabel`
 `ShadcnBadge`, `ShadcnSeparator`, `ShadcnProgress`, `ShadcnSkeleton`,
 `ShadcnAlert`, `ShadcnTextArea`, `ShadcnSelect`, `ShadcnSlider`,
 `ShadcnCheckbox`, `ShadcnRadioButton`, `ShadcnTabs`, `ShadcnToggle`,
-`ShadcnTabPane`, `ShadcnButtonGroup`, `ShadcnToggleGroup`, and
-`ShadcnInputGroup`. Each widget
+`ShadcnTabPane`, `ShadcnButtonGroup`, `ShadcnToggleGroup`,
+`ShadcnInputGroup`, `ShadcnKbd`, `ShadcnEmpty`, `ShadcnBreadcrumb`, and
+`ShadcnPagination`. Each widget
 tags itself with `shadcn_qt_component`, exposes the same choice properties as the
 Python class, and repolishes itself when a property changes. Run the widget
 tests with:

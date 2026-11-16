@@ -8,12 +8,16 @@
 
 #include "shadcn_qt/ShadcnAlert.h"
 #include "shadcn_qt/ShadcnBadge.h"
+#include "shadcn_qt/ShadcnBreadcrumb.h"
 #include "shadcn_qt/ShadcnButtonGroup.h"
 #include "shadcn_qt/ShadcnCard.h"
 #include "shadcn_qt/ShadcnCheckbox.h"
+#include "shadcn_qt/ShadcnEmpty.h"
 #include "shadcn_qt/ShadcnInput.h"
 #include "shadcn_qt/ShadcnInputGroup.h"
+#include "shadcn_qt/ShadcnKbd.h"
 #include "shadcn_qt/ShadcnLabel.h"
+#include "shadcn_qt/ShadcnPagination.h"
 #include "shadcn_qt/ShadcnProgress.h"
 #include "shadcn_qt/ShadcnPushButton.h"
 #include "shadcn_qt/ShadcnRadioButton.h"
@@ -63,6 +67,9 @@ private slots:
     void buttonGroupStampsPositions();
     void toggleGroupEmitsTheSelectedValue();
     void inputGroupWrapsALineEdit();
+    void breadcrumbEmitsTheClickedValue();
+    void paginationClampsToItsRange();
+    void kbdAndEmptyCarryTheirDefaults();
     void themeLoadsTheGeneratedStylesheet();
 };
 
@@ -85,6 +92,10 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnButtonGroup buttonGroup;
     const ShadcnToggleGroup toggleGroup;
     const ShadcnInputGroup inputGroup;
+    const ShadcnBreadcrumb breadcrumb;
+    const ShadcnPagination pagination;
+    const ShadcnKbd kbd;
+    const ShadcnEmpty empty;
 
     QCOMPARE(componentOf(label), QStringLiteral("label"));
     QCOMPARE(componentOf(badge), QStringLiteral("badge"));
@@ -127,6 +138,10 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(buttonGroup.objectName(), QStringLiteral("shadcn-qt-button-group"));
     QCOMPARE(toggleGroup.objectName(), QStringLiteral("shadcn-qt-toggle-group"));
     QCOMPARE(inputGroup.objectName(), QStringLiteral("shadcn-qt-input-group"));
+    QCOMPARE(componentOf(breadcrumb), QStringLiteral("breadcrumb"));
+    QCOMPARE(componentOf(pagination), QStringLiteral("pagination"));
+    QCOMPARE(componentOf(kbd), QStringLiteral("kbd"));
+    QCOMPARE(componentOf(empty), QStringLiteral("empty"));
 }
 
 void WidgetTest::labelKeepsKnownVariant()
@@ -406,6 +421,85 @@ void WidgetTest::inputGroupWrapsALineEdit()
     QEvent focusOut(QEvent::FocusOut);
     QApplication::sendEvent(group.input(), &focusOut);
     QCOMPARE(group.property("focused").toBool(), false);
+}
+
+void WidgetTest::breadcrumbEmitsTheClickedValue()
+{
+    ShadcnBreadcrumb crumb;
+    crumb.setTexts({QStringLiteral("Home"), QStringLiteral("Library"),
+                    QStringLiteral("Data")});
+    QCOMPARE(crumb.count(), 3);
+    QCOMPARE(crumb.separator(), QStringLiteral("/"));
+
+    // Three crumbs plus two separators.
+    QCOMPARE(crumb.findChildren<ShadcnPushButton*>().size(), 3);
+    QCOMPARE(crumb.findChildren<ShadcnLabel*>().size(), 2);
+
+    QSignalSpy spy(&crumb, &ShadcnBreadcrumb::activated);
+    auto* data = crumb.findChildren<ShadcnPushButton*>().last();
+    data->click();
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.first().first().toString(), QStringLiteral("Data"));
+
+    crumb.setSeparator(QStringLiteral(">"));
+    QCOMPARE(crumb.separator(), QStringLiteral(">"));
+    // The rebuilt separators are recycled through deleteLater, so flush the
+    // queue before counting what is left.
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(crumb.findChildren<ShadcnLabel*>().size(), 2);
+    QCOMPARE(crumb.count(), 3);
+}
+
+void WidgetTest::paginationClampsToItsRange()
+{
+    ShadcnPagination pager;
+    pager.setPageCount(3);
+    QCOMPARE(pager.page(), 1);
+    QCOMPARE(pager.pageCount(), 3);
+    QCOMPARE(pager.pageLabel()->text(), QStringLiteral("1 / 3"));
+    QVERIFY(!pager.previousButton()->isEnabled());
+    QVERIFY(pager.nextButton()->isEnabled());
+
+    QSignalSpy spy(&pager, &ShadcnPagination::pageChanged);
+    pager.next();
+    QCOMPARE(pager.page(), 2);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.first().first().toInt(), 2);
+    QVERIFY(pager.previousButton()->isEnabled());
+
+    // Walking past the end keeps the last page and stays quiet.
+    pager.next();
+    pager.next();
+    QCOMPARE(pager.page(), 3);
+    QCOMPARE(spy.count(), 2);
+    QVERIFY(!pager.nextButton()->isEnabled());
+
+    pager.setPage(9);
+    QCOMPARE(pager.page(), 3);
+    pager.setPage(0);
+    QCOMPARE(pager.page(), 1);
+}
+
+void WidgetTest::kbdAndEmptyCarryTheirDefaults()
+{
+    ShadcnKbd kbd;
+    QCOMPARE(kbd.text(), QStringLiteral("Ctrl+K"));
+    QCOMPARE(kbd.alignment(), Qt::AlignCenter);
+
+    ShadcnEmpty empty;
+    QCOMPARE(empty.title(), QStringLiteral("No results"));
+    QCOMPARE(empty.description(), QStringLiteral("There is nothing here yet."));
+    QCOMPARE(empty.titleLabel()->variant(), QStringLiteral("large"));
+    QCOMPARE(empty.descriptionLabel()->variant(), QStringLiteral("muted"));
+
+    empty.setTitle(QStringLiteral("Nothing yet"));
+    QCOMPARE(empty.title(), QStringLiteral("Nothing yet"));
+    QCOMPARE(empty.property("title").toString(), QStringLiteral("Nothing yet"));
+    auto* action = new ShadcnPushButton(QStringLiteral("Create"));
+    empty.setAction(action);
+    QCOMPARE(action->parentWidget()->parentWidget(), &empty);
+    empty.setDescription(QStringLiteral("Add the first row."));
+    QCOMPARE(empty.description(), QStringLiteral("Add the first row."));
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()

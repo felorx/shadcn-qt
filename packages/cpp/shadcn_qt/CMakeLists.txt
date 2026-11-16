@@ -30,6 +30,10 @@ add_library(ShadcnQt STATIC
   src/ShadcnButtonGroup.cpp
   src/ShadcnToggleGroup.cpp
   src/ShadcnInputGroup.cpp
+  src/ShadcnKbd.cpp
+  src/ShadcnEmpty.cpp
+  src/ShadcnBreadcrumb.cpp
+  src/ShadcnPagination.cpp
   src/ShadcnTabPane.cpp
   include/shadcn_qt/ShadcnPushButton.h
   include/shadcn_qt/ShadcnCard.h
@@ -50,6 +54,10 @@ add_library(ShadcnQt STATIC
   include/shadcn_qt/ShadcnButtonGroup.h
   include/shadcn_qt/ShadcnToggleGroup.h
   include/shadcn_qt/ShadcnInputGroup.h
+  include/shadcn_qt/ShadcnKbd.h
+  include/shadcn_qt/ShadcnEmpty.h
+  include/shadcn_qt/ShadcnBreadcrumb.h
+  include/shadcn_qt/ShadcnPagination.h
   include/shadcn_qt/ShadcnTabPane.h
   shadcn_qt.qrc
 )
