@@ -136,10 +136,11 @@ Its installed CMake package exposes version `0.2.6`; downstream projects may
 use `find_package(ShadcnQt 0.2 CONFIG REQUIRED)`.
 
 The library ships `ShadcnPushButton`, `ShadcnCard`, `ShadcnInput`, `ShadcnLabel`,
-`ShadcnBadge`, `ShadcnSeparator`, `ShadcnProgress`, `ShadcnSkeleton`, and
-`ShadcnAlert`. Each widget tags itself with `shadcn_qt_component`, exposes the
-same choice properties as the Python class, and repolishes itself when a
-property changes. Run the widget tests with:
+`ShadcnBadge`, `ShadcnSeparator`, `ShadcnProgress`, `ShadcnSkeleton`,
+`ShadcnAlert`, `ShadcnTextArea`, `ShadcnSelect`, and `ShadcnSlider`. Each widget
+tags itself with `shadcn_qt_component`, exposes the same choice properties as the
+Python class, and repolishes itself when a property changes. Run the widget
+tests with:
 
 ```bash
 cmake -S packages/cpp/shadcn_qt -B build/cpp -DQT_QPA_PLATFORM=offscreen \

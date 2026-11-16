@@ -20,6 +20,9 @@ add_library(ShadcnQt STATIC
   src/ShadcnProgress.cpp
   src/ShadcnSkeleton.cpp
   src/ShadcnAlert.cpp
+  src/ShadcnTextArea.cpp
+  src/ShadcnSelect.cpp
+  src/ShadcnSlider.cpp
   include/shadcn_qt/ShadcnPushButton.h
   include/shadcn_qt/ShadcnCard.h
   include/shadcn_qt/ShadcnInput.h
@@ -29,6 +32,9 @@ add_library(ShadcnQt STATIC
   include/shadcn_qt/ShadcnProgress.h
   include/shadcn_qt/ShadcnSkeleton.h
   include/shadcn_qt/ShadcnAlert.h
+  include/shadcn_qt/ShadcnTextArea.h
+  include/shadcn_qt/ShadcnSelect.h
+  include/shadcn_qt/ShadcnSlider.h
   shadcn_qt.qrc
 )
 add_library(shadcn_qt::ShadcnQt ALIAS ShadcnQt)

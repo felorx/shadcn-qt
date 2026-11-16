@@ -10,8 +10,11 @@
 #include "shadcn_qt/ShadcnBadge.h"
 #include "shadcn_qt/ShadcnLabel.h"
 #include "shadcn_qt/ShadcnProgress.h"
+#include "shadcn_qt/ShadcnSelect.h"
+#include "shadcn_qt/ShadcnSlider.h"
 #include "shadcn_qt/ShadcnSeparator.h"
 #include "shadcn_qt/ShadcnSkeleton.h"
+#include "shadcn_qt/ShadcnTextArea.h"
 #include "shadcn_qt/Theme.h"
 
 using namespace shadcn_qt;
@@ -38,6 +41,9 @@ private slots:
     void progressMatchesThePythonShape();
     void skeletonPulses();
     void alertKeepsKnownVariant();
+    void textAreaTogglesInvalid();
+    void selectMarksItself();
+    void sliderMatchesThePythonShape();
     void themeLoadsTheGeneratedStylesheet();
 };
 
@@ -49,6 +55,9 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnProgress progress;
     const ShadcnSkeleton skeleton;
     const ShadcnAlert alert;
+    const ShadcnTextArea textArea;
+    const ShadcnSelect select;
+    const ShadcnSlider slider;
 
     QCOMPARE(componentOf(label), QStringLiteral("label"));
     QCOMPARE(componentOf(badge), QStringLiteral("badge"));
@@ -56,6 +65,9 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(componentOf(progress), QStringLiteral("progress"));
     QCOMPARE(componentOf(skeleton), QStringLiteral("skeleton"));
     QCOMPARE(componentOf(alert), QStringLiteral("alert"));
+    QCOMPARE(componentOf(textArea), QStringLiteral("textarea"));
+    QCOMPARE(componentOf(select), QStringLiteral("select"));
+    QCOMPARE(componentOf(slider), QStringLiteral("slider"));
 
     QCOMPARE(label.objectName(), QStringLiteral("shadcn-qt-label"));
     QCOMPARE(badge.objectName(), QStringLiteral("shadcn-qt-badge"));
@@ -63,6 +75,9 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(progress.objectName(), QStringLiteral("shadcn-qt-progress"));
     QCOMPARE(skeleton.objectName(), QStringLiteral("shadcn-qt-skeleton"));
     QCOMPARE(alert.objectName(), QStringLiteral("shadcn-qt-alert"));
+    QCOMPARE(textArea.objectName(), QStringLiteral("shadcn-qt-textarea"));
+    QCOMPARE(select.objectName(), QStringLiteral("shadcn-qt-select"));
+    QCOMPARE(slider.objectName(), QStringLiteral("shadcn-qt-slider"));
 }
 
 void WidgetTest::labelKeepsKnownVariant()
@@ -167,6 +182,46 @@ void WidgetTest::alertKeepsKnownVariant()
 
     alert.setVariant(QStringLiteral("destructive"));
     QCOMPARE(alert.property("variant").toString(), QStringLiteral("destructive"));
+}
+
+void WidgetTest::textAreaTogglesInvalid()
+{
+    ShadcnTextArea textArea;
+    QVERIFY(!textArea.isInvalid());
+    QCOMPARE(textArea.minimumHeight(), 60);
+    // The style sheet selects ``[invalid="true"]``, so the declared property has
+    // to report the same value as the accessor.
+    QCOMPARE(textArea.property("invalid").toBool(), false);
+
+    textArea.setInvalid(true);
+    QVERIFY(textArea.isInvalid());
+    QCOMPARE(textArea.property("invalid").toBool(), true);
+
+    textArea.setInvalid(false);
+    QVERIFY(!textArea.isInvalid());
+}
+
+void WidgetTest::selectMarksItself()
+{
+    ShadcnSelect select;
+    select.addItems({QStringLiteral("Zinc"), QStringLiteral("Blue")});
+    QCOMPARE(select.count(), 2);
+    QCOMPARE(select.currentText(), QStringLiteral("Zinc"));
+    select.setCurrentIndex(1);
+    QCOMPARE(select.currentText(), QStringLiteral("Blue"));
+}
+
+void WidgetTest::sliderMatchesThePythonShape()
+{
+    ShadcnSlider slider;
+    QCOMPARE(slider.orientation(), Qt::Horizontal);
+    QCOMPARE(slider.minimumHeight(), 20);
+    QCOMPARE(slider.minimum(), 0);
+    // QSlider starts with a 0..99 range, and the Python widget keeps it.
+    QCOMPARE(slider.maximum(), 99);
+
+    slider.setValue(40);
+    QCOMPARE(slider.value(), 40);
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()
