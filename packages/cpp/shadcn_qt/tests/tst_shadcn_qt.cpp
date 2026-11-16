@@ -16,8 +16,10 @@
 #include "shadcn_qt/ShadcnSlider.h"
 #include "shadcn_qt/ShadcnSeparator.h"
 #include "shadcn_qt/ShadcnSkeleton.h"
+#include "shadcn_qt/ShadcnTabPane.h"
 #include "shadcn_qt/ShadcnTabs.h"
 #include "shadcn_qt/ShadcnTextArea.h"
+#include "shadcn_qt/ShadcnToggle.h"
 #include "shadcn_qt/Theme.h"
 
 using namespace shadcn_qt;
@@ -50,6 +52,8 @@ private slots:
     void checkboxKeepsItsCheckedState();
     void radioButtonGroupsExclusively();
     void tabsTagTheirPages();
+    void toggleKeepsItsChoices();
+    void tabPaneUsesDocumentMode();
     void themeLoadsTheGeneratedStylesheet();
 };
 
@@ -67,6 +71,8 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnCheckbox checkbox;
     const ShadcnRadioButton radio;
     const ShadcnTabs tabs;
+    const ShadcnToggle toggle;
+    const ShadcnTabPane tabPane;
 
     QCOMPARE(componentOf(label), QStringLiteral("label"));
     QCOMPARE(componentOf(badge), QStringLiteral("badge"));
@@ -99,6 +105,10 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(checkbox.objectName(), QStringLiteral("shadcn-qt-checkbox"));
     QCOMPARE(radio.objectName(), QStringLiteral("shadcn-qt-radio"));
     QCOMPARE(tabs.objectName(), QStringLiteral("shadcn-qt-tabs"));
+    QCOMPARE(componentOf(toggle), QStringLiteral("toggle"));
+    QCOMPARE(componentOf(tabPane), QStringLiteral("tab-pane"));
+    QCOMPARE(toggle.objectName(), QStringLiteral("shadcn-qt-toggle"));
+    QCOMPARE(tabPane.objectName(), QStringLiteral("shadcn-qt-tab-pane"));
 }
 
 void WidgetTest::labelKeepsKnownVariant()
@@ -279,6 +289,38 @@ void WidgetTest::tabsTagTheirPages()
     QCOMPARE(tabs.tabText(0), QStringLiteral("Account"));
     QCOMPARE(tabs.currentIndex(), 0);
     QVERIFY(tabs.widget(0) == page);
+}
+
+void WidgetTest::toggleKeepsItsChoices()
+{
+    ShadcnToggle toggle(QStringLiteral("Bold"));
+    QCOMPARE(toggle.variant(), QStringLiteral("default"));
+    QCOMPARE(toggle.shadcnSize(), QStringLiteral("default"));
+    QVERIFY(toggle.isCheckable());
+    QCOMPARE(toggle.height(), 36);
+
+    toggle.setVariant(QStringLiteral("outline"));
+    QCOMPARE(toggle.variant(), QStringLiteral("outline"));
+    QCOMPARE(toggle.property("variant").toString(), QStringLiteral("outline"));
+
+    toggle.setShadcnSize(QStringLiteral("sm"));
+    QCOMPARE(toggle.height(), 32);
+    toggle.setShadcnSize(QStringLiteral("lg"));
+    QCOMPARE(toggle.height(), 40);
+
+    // An unknown size keeps the previous value, exactly like the Python setter.
+    toggle.setShadcnSize(QStringLiteral("giant"));
+    QCOMPARE(toggle.shadcnSize(), QStringLiteral("lg"));
+    QCOMPARE(toggle.height(), 40);
+}
+
+void WidgetTest::tabPaneUsesDocumentMode()
+{
+    ShadcnTabPane pane;
+    QVERIFY(pane.documentMode());
+    QCOMPARE(pane.count(), 0);
+    QCOMPARE(pane.addTab(new QWidget, QStringLiteral("Design")), 0);
+    QCOMPARE(pane.tabText(0), QStringLiteral("Design"));
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()
