@@ -23,6 +23,9 @@ add_library(ShadcnQt STATIC
   src/ShadcnTextArea.cpp
   src/ShadcnSelect.cpp
   src/ShadcnSlider.cpp
+  src/ShadcnCheckbox.cpp
+  src/ShadcnRadioButton.cpp
+  src/ShadcnTabs.cpp
   include/shadcn_qt/ShadcnPushButton.h
   include/shadcn_qt/ShadcnCard.h
   include/shadcn_qt/ShadcnInput.h
@@ -35,6 +38,9 @@ add_library(ShadcnQt STATIC
   include/shadcn_qt/ShadcnTextArea.h
   include/shadcn_qt/ShadcnSelect.h
   include/shadcn_qt/ShadcnSlider.h
+  include/shadcn_qt/ShadcnCheckbox.h
+  include/shadcn_qt/ShadcnRadioButton.h
+  include/shadcn_qt/ShadcnTabs.h
   shadcn_qt.qrc
 )
 add_library(shadcn_qt::ShadcnQt ALIAS ShadcnQt)

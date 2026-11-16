@@ -39,11 +39,12 @@ All notable changes to shadcn-qt Core are documented here. The project follows
   component ids, Designer properties, and variants; the artifacts CI job fails
   when the page drifts from the sources.
 - Added the `Keyboard and accessibility` guide page.
-- Added twelve C++ widgets — `ShadcnLabel`, `ShadcnBadge`, `ShadcnSeparator`,
+- Added fifteen C++ widgets — `ShadcnLabel`, `ShadcnBadge`, `ShadcnSeparator`,
   `ShadcnProgress`, `ShadcnSkeleton`, `ShadcnAlert`, `ShadcnTextArea`,
-  `ShadcnSelect`, and `ShadcnSlider`, alongside the original `ShadcnPushButton`,
-  `ShadcnCard`, and `ShadcnInput` — that mirror the Python class vocabulary and
-  repolish themselves when a choice property changes.
+  `ShadcnSelect`, `ShadcnSlider`, `ShadcnCheckbox`, `ShadcnRadioButton`, and
+  `ShadcnTabs`, alongside the original `ShadcnPushButton`, `ShadcnCard`, and
+  `ShadcnInput` — that mirror the Python class vocabulary and repolish
+  themselves when a choice property changes.
 - Added `packages/cpp/shadcn_qt/tests`, a QtTest suite for the C++ widgets, the
   `SHADCN_QT_BUILD_TESTS` CMake option, and a `cpp` CI job that builds against
   Qt 6 and runs the suite through CTest.

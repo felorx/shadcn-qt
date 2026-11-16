@@ -8,12 +8,15 @@
 
 #include "shadcn_qt/ShadcnAlert.h"
 #include "shadcn_qt/ShadcnBadge.h"
+#include "shadcn_qt/ShadcnCheckbox.h"
 #include "shadcn_qt/ShadcnLabel.h"
 #include "shadcn_qt/ShadcnProgress.h"
+#include "shadcn_qt/ShadcnRadioButton.h"
 #include "shadcn_qt/ShadcnSelect.h"
 #include "shadcn_qt/ShadcnSlider.h"
 #include "shadcn_qt/ShadcnSeparator.h"
 #include "shadcn_qt/ShadcnSkeleton.h"
+#include "shadcn_qt/ShadcnTabs.h"
 #include "shadcn_qt/ShadcnTextArea.h"
 #include "shadcn_qt/Theme.h"
 
@@ -44,6 +47,9 @@ private slots:
     void textAreaTogglesInvalid();
     void selectMarksItself();
     void sliderMatchesThePythonShape();
+    void checkboxKeepsItsCheckedState();
+    void radioButtonGroupsExclusively();
+    void tabsTagTheirPages();
     void themeLoadsTheGeneratedStylesheet();
 };
 
@@ -58,6 +64,9 @@ void WidgetTest::componentsTagThemselves()
     const ShadcnTextArea textArea;
     const ShadcnSelect select;
     const ShadcnSlider slider;
+    const ShadcnCheckbox checkbox;
+    const ShadcnRadioButton radio;
+    const ShadcnTabs tabs;
 
     QCOMPARE(componentOf(label), QStringLiteral("label"));
     QCOMPARE(componentOf(badge), QStringLiteral("badge"));
@@ -68,6 +77,15 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(componentOf(textArea), QStringLiteral("textarea"));
     QCOMPARE(componentOf(select), QStringLiteral("select"));
     QCOMPARE(componentOf(slider), QStringLiteral("slider"));
+    QCOMPARE(componentOf(checkbox), QStringLiteral("checkbox"));
+    QCOMPARE(componentOf(radio), QStringLiteral("radio"));
+    QCOMPARE(componentOf(tabs), QStringLiteral("tabs"));
+    QCOMPARE(checkbox.property("shadcn_qt_component").toString(),
+             QStringLiteral("checkbox"));
+    QCOMPARE(radio.property("shadcn_qt_component").toString(),
+             QStringLiteral("radio"));
+    QCOMPARE(tabs.property("shadcn_qt_component").toString(),
+             QStringLiteral("tabs"));
 
     QCOMPARE(label.objectName(), QStringLiteral("shadcn-qt-label"));
     QCOMPARE(badge.objectName(), QStringLiteral("shadcn-qt-badge"));
@@ -78,6 +96,9 @@ void WidgetTest::componentsTagThemselves()
     QCOMPARE(textArea.objectName(), QStringLiteral("shadcn-qt-textarea"));
     QCOMPARE(select.objectName(), QStringLiteral("shadcn-qt-select"));
     QCOMPARE(slider.objectName(), QStringLiteral("shadcn-qt-slider"));
+    QCOMPARE(checkbox.objectName(), QStringLiteral("shadcn-qt-checkbox"));
+    QCOMPARE(radio.objectName(), QStringLiteral("shadcn-qt-radio"));
+    QCOMPARE(tabs.objectName(), QStringLiteral("shadcn-qt-tabs"));
 }
 
 void WidgetTest::labelKeepsKnownVariant()
@@ -222,6 +243,42 @@ void WidgetTest::sliderMatchesThePythonShape()
 
     slider.setValue(40);
     QCOMPARE(slider.value(), 40);
+}
+
+void WidgetTest::checkboxKeepsItsCheckedState()
+{
+    ShadcnCheckbox checkbox(QStringLiteral("Accept terms"));
+    QCOMPARE(checkbox.text(), QStringLiteral("Accept terms"));
+    QVERIFY(!checkbox.isChecked());
+    QVERIFY(checkbox.isCheckable());
+
+    checkbox.setChecked(true);
+    QVERIFY(checkbox.isChecked());
+    QVERIFY(checkbox.isTristate() == false);
+}
+
+void WidgetTest::radioButtonGroupsExclusively()
+{
+    QWidget host;
+    auto* first = new ShadcnRadioButton(QStringLiteral("First"), &host);
+    auto* second = new ShadcnRadioButton(QStringLiteral("Second"), &host);
+    QCOMPARE(componentOf(*first), QStringLiteral("radio"));
+    QCOMPARE(componentOf(*second), QStringLiteral("radio"));
+
+    first->setChecked(true);
+    QVERIFY(first->isChecked());
+    QVERIFY(!second->isChecked());
+}
+
+void WidgetTest::tabsTagTheirPages()
+{
+    ShadcnTabs tabs;
+    auto* page = new QWidget;
+    QCOMPARE(tabs.addTab(page, QStringLiteral("Account")), 0);
+    QCOMPARE(tabs.count(), 1);
+    QCOMPARE(tabs.tabText(0), QStringLiteral("Account"));
+    QCOMPARE(tabs.currentIndex(), 0);
+    QVERIFY(tabs.widget(0) == page);
 }
 
 void WidgetTest::themeLoadsTheGeneratedStylesheet()

@@ -137,7 +137,8 @@ use `find_package(ShadcnQt 0.2 CONFIG REQUIRED)`.
 
 The library ships `ShadcnPushButton`, `ShadcnCard`, `ShadcnInput`, `ShadcnLabel`,
 `ShadcnBadge`, `ShadcnSeparator`, `ShadcnProgress`, `ShadcnSkeleton`,
-`ShadcnAlert`, `ShadcnTextArea`, `ShadcnSelect`, and `ShadcnSlider`. Each widget
+`ShadcnAlert`, `ShadcnTextArea`, `ShadcnSelect`, `ShadcnSlider`,
+`ShadcnCheckbox`, `ShadcnRadioButton`, and `ShadcnTabs`. Each widget
 tags itself with `shadcn_qt_component`, exposes the same choice properties as the
 Python class, and repolishes itself when a property changes. Run the widget
 tests with:
